@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Free web app that forecasts when an excavation monitoring instrument (inclinometer, settlement point, strut load cell) will reach its alert and action levels, with a likely date range.">
+<meta name="keywords" content="Threshold Clock, excavation monitoring, inclinometer, settlement, strut load, alert level, action level, forecast, geotechnical">
+<meta name="author" content="Chien Davith">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://chiendavith-hue.github.io/ExcaRISK/threshold-clock/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Threshold Clock – excavation monitoring forecast">
+<meta property="og:description" content="Free web app that forecasts when an excavation monitoring instrument (inclinometer, settlement point, strut load cell) will reach its alert and action levels, with a likely date range.">
+<meta property="og:url" content="https://chiendavith-hue.github.io/ExcaRISK/threshold-clock/">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Threshold Clock", "applicationCategory": "EngineeringApplication", "operatingSystem": "Web browser", "description": "Free web app that forecasts when an excavation monitoring instrument (inclinometer, settlement point, strut load cell) will reach its alert and action levels, with a likely date range.", "author": {"@type": "Person", "name": "Chien Davith"}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "url": "https://chiendavith-hue.github.io/ExcaRISK/threshold-clock/"}</script>
+
+<title>Threshold Clock – excavation monitoring forecast</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a site engineer's morning check on one instrument
+   IDEA a site alarm clock: the monitoring plot with a countdown to the action level
+   PICTURE readings over time, the fitted trend running ahead with its band, crossing dates marked on the alert and action lines
+   COLOUR white or night #16191c, steel panels, ink, alarm red for action, amber for alert
+   TYPE Inter Tight 700 for the countdown + Inter
+   LAYOUT laptop: countdown column 34% | chart 66%, then readings and settings; phone: countdown, chart, table */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#16191c);--ink:light-dark(#111417,#e9edf0);--mute:light-dark(#56616b,#9ba6af);--panel:light-dark(#eef1f3,#1d2125);--line:light-dark(#c6ced4,#394047);--acc:light-dark(#1d5e8a,#72b6e3);--red:#e8251a;--amb:#c99a06;--l0:#9fd4b0;--l1:#f5d76e;--l2:#f4a259;--l3:#e8251a}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0}
+h1{font-size:clamp(28px,3.4vw,38px)}
+h2{font-size:20px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,3vw)}
+.top{background:#16191c;color:#f1f4f6;padding:12px 0}
+.top .wrap{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.top h1{color:#fff;font-size:24px;margin-right:8px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tabs button{background:#2c333a;color:#f1f4f6;border-color:#3c444b}
+.tabs button[aria-current=true]{background:#f1f4f6;color:#111}
+button{font:inherit;font-weight:600;font-size:15px;min-height:44px;padding:0 14px;border-radius:6px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+button.gh{background:transparent;color:var(--ink);border-color:var(--line)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-height:44px;width:100%}
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:20px;padding:20px 0}
+.clock{background:var(--panel);border-radius:8px;padding:18px;display:grid;gap:12px;align-content:start}
+.sname{font-size:15px;color:var(--mute)}
+.lvl{border-radius:6px;padding:10px 14px;font-weight:600}
+.big{font:700 clamp(44px,6vw,72px)/1 "Inter Tight",sans-serif;letter-spacing:-.03em}
+.big small{font-size:.4em;letter-spacing:0}
+.when{font-size:16px}
+.when b{white-space:nowrap}
+.kv{margin:0}
+.kv div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line)}
+.kv dt{color:var(--mute);font-size:14px}
+.kv dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fig{position:relative;min-height:440px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Inter,system-ui,sans-serif;fill:var(--ink)}
+svg .m{fill:var(--mute)}
+svg .halo{paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.leg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--mute);margin-top:8px}
+.leg i{display:inline-block;width:18px;height:10px;border-radius:2px;margin-right:6px}
+.low{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;padding:8px 0 40px}
+.sh{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.sh p{margin:0;font-size:14px;color:var(--mute)}
+.scroll{overflow-x:auto;max-height:430px;overflow-y:auto;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th{position:sticky;top:0;background:var(--panel);font-size:13px;color:var(--mute);text-align:left;padding:8px 6px;font-weight:600}
+td{padding:4px 6px;border-top:1px solid var(--line)}
+td input{min-height:40px}
+td.x{width:52px}
+.x button{width:44px;padding:0;background:transparent;color:var(--mute);border-color:var(--line);font-size:18px}
+.fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+textarea{width:100%;min-height:96px;font:14px/1.4 ui-monospace,Menlo,monospace;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+@media(max-width:900px){.main,.low{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.fig{min-height:340px}.fg{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){.lvl{transition:background-color .3s}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><h1>Threshold Clock</h1><div class="tabs" id="tabs"></div><button type="button" class="gh" style="color:#f1f4f6;border-color:#3c444b" data-act="addSensor">Add instrument</button></div></header>
+
+<main class="wrap">
+ <div class="main">
+  <section class="clock" aria-live="polite" id="clock"></section>
+  <div>
+   <div class="fig"><svg id="ch" role="img" aria-label="Readings with forecast"></svg></div>
+   <div class="leg"><span><i style="background:var(--ink);border-radius:50%;width:10px"></i>Readings</span><span><i style="background:var(--acc)"></i>Trend from recent window, 90% band</span><span><i style="background:var(--amb)"></i>Alert</span><span><i style="background:var(--red)"></i>Action</span><span>Grey lines mark construction events</span></div>
+  </div>
+ </div>
+
+ <div class="low">
+  <section>
+   <div class="sh"><h2>Readings</h2><p>Date, value, and an optional event such as a dig stage.</p></div>
+   <div class="scroll"><table><thead><tr><th>Date</th><th>Value</th><th>Event</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+   <div class="btns"><button type="button" data-act="addRow">Add today's reading</button></div>
+   <label class="f" style="margin-top:14px"><span>Paste lines: date, value, event (for example 2026-11-30, 41.2, Dig to −11 m)</span><textarea id="paste"></textarea></label>
+   <div class="btns"><button type="button" class="gh" data-act="paste">Add pasted lines</button><span class="hint" id="pm"></span></div>
+  </section>
+  <section>
+   <div class="sh"><h2>Instrument settings</h2></div>
+   <div class="fg" id="set"></div>
+   <div class="btns"><button type="button" class="gh" data-act="delSensor">Remove this instrument</button><button type="button" class="gh" data-act="reset">Reset to sample</button></div>
+   <p class="hint">The trend is a straight line through the last few readings. A short window reacts fast to a new dig stage; a long one is steadier. The band widens with scatter and with distance ahead, so few readings give a wide range of dates.</p>
+   <p class="hint">Sample data: three invented instruments on an open-cut excavation. Your data stays in this browser.</p>
+  </section>
+ </div>
+</main>
+
+<script>
+{
+const $=q=>document.querySelector(q);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAY=864e5,KEY='threshold-clock-v1';
+const LV=['Low','Medium','High','Very high'],LC=['var(--l0)','var(--l1)','var(--l2)','var(--l3)'],TC=['#111','#111','#111','#fff'];
+const iso=d=>new Date(d).toISOString().slice(0,10);
+const fmt=t=>new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+const today=()=>{const d=new Date();return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())};
+const series=(start,vals,ev)=>{const t0=today()-(vals.length-1)*2*DAY;return vals.map((v,i)=>({d:iso(t0+i*2*DAY),v,e:ev[i]||''}))};
+const SAMPLE={cur:0,sensors:[
+ {name:'INC-03 · max wall deflection',unit:'mm',alert:35,action:50,rate:1.0,win:6,rows:series('2026-10-08',[1.2,2.0,3.1,3.6,5.9,8.4,10.2,11.0,11.6,14.8,18.1,20.5,21.7,22.4,25.9,29.3,31.4,33.0,34.1,36.8],{0:'Dig to −2 m',4:'Strut 1, dig to −5 m',9:'Strut 2, dig to −8 m',14:'Strut 3, dig to −11 m'})},
+ {name:'SP-12 · ground settlement',unit:'mm',alert:25,action:40,rate:0.8,win:6,rows:series('2026-10-08',[0.4,0.9,1.3,1.6,2.8,4.1,5.0,5.5,5.9,7.6,9.3,10.6,11.2,11.7,13.2,14.9,16.1,16.8,17.4,18.6],{})},
+ {name:'LC-2 · strut 2 axial load',unit:'kN',alert:1600,action:2100,rate:60,win:6,rows:series('2026-10-26',[420,610,780,860,1010,1120,1170,1190,1260,1320,1360,1380],{0:'Preload',4:'Dig to −11 m'})}
+]};
+let D=null;try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!D||!Array.isArray(D.sensors)||!D.sensors.length)D=JSON.parse(JSON.stringify(SAMPLE));
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}};
+const S=()=>D.sensors[D.cur=Math.max(0,Math.min(D.cur,D.sensors.length-1))];
+
+/* trend fit on the recent window and crossing forecast */
+function analyse(s){
+ const pts=s.rows.map(r=>({t:Date.parse(r.d),v:parseFloat(r.v),e:r.e})).filter(p=>isFinite(p.t)&&isFinite(p.v)).sort((a,b)=>a.t-b.t);
+ const out={pts,ok:false};if(pts.length<3)return out;
+ const w=Math.max(3,Math.min(pts.length,Math.round(+s.win||6))),W=pts.slice(-w),t0=W[0].t;
+ const x=W.map(p=>(p.t-t0)/DAY),y=W.map(p=>p.v),n=w,xm=x.reduce((a,b)=>a+b)/n,ym=y.reduce((a,b)=>a+b)/n;
+ let sxx=0,sxy=0;x.forEach((xi,i)=>{sxx+=(xi-xm)**2;sxy+=(xi-xm)*(y[i]-ym)});if(sxx<=0)return out;
+ const b=sxy/sxx,a=ym-b*xm,res=y.map((yi,i)=>yi-(a+b*x[i])),sd=Math.sqrt(Math.max(1e-12,res.reduce((s_,r)=>s_+r*r,0)/Math.max(1,n-2)));
+ const f=d=>a+b*d,band=d=>1.645*sd*Math.sqrt(1+1/n+(d-xm)**2/sxx);
+ let prev=null;if(pts.length>=w+3){const P=pts.slice(-w-Math.min(w,pts.length-w),-w);if(P.length>=3){const px=P.map(p=>(p.t-P[0].t)/DAY),pm=px.reduce((a,b)=>a+b)/P.length,qm=P.reduce((a,p)=>a+p.v,0)/P.length;let s1=0,s2=0;px.forEach((xi,i)=>{s1+=(xi-pm)**2;s2+=(xi-pm)*(P[i].v-qm)});if(s1>0)prev=s2/s1}}
+ const last=pts[pts.length-1],now=Math.max(today(),last.t),dNow=(now-t0)/DAY;
+ const cross=L=>{if(!(L>0))return null;if(last.v>=L)return{passed:true};let mid=null,early=null,late=null;for(let d=dNow;d<=dNow+180;d+=.25){const m=f(d),bd=band(d);if(early==null&&m+bd>=L)early=d;if(mid==null&&m>=L)mid=d;if(late==null&&m-bd>=L){late=d;break}}const T=d=>d==null?null:t0+d*DAY;return{passed:false,mid:T(mid),early:T(early),late:T(late)}};
+ return{pts,ok:true,a,b,sd,t0,f,band,W,last,now,prev,xm,alert:cross(+s.alert),action:cross(+s.action)};
+}
+function status(s,r){
+ if(!r.ok)return[0,'Need at least three readings'];
+ const v=r.last.v,lim=+s.rate||Infinity,days=c=>c&&!c.passed&&c.mid?(c.mid-r.now)/DAY:Infinity;
+ if(v>=+s.action)return[3,'Action level passed'];
+ if(v>=+s.alert)return[2,'Alert level passed'];
+ if(days(r.action)<7)return[2,'Action level likely within a week'];
+ if(r.b>lim)return[2,'Rate above the limit'];
+ if(days(r.alert)<14||r.b>lim/2)return[1,'Trending toward alert'];
+ return[0,'Stable'];
+}
+const daysTxt=t=>{const d=Math.round((t-today())/DAY);return d<=0?'today':d===1?'1 day':d+' days'};
+
+function renderTabs(){$('#tabs').innerHTML=D.sensors.map((s,i)=>`<button type="button" data-tab="${i}" aria-current="${i===D.cur}">${esc(s.name.split('·')[0].trim()||'Instrument '+(i+1))}</button>`).join('')}
+function renderClock(){
+ const s=S(),r=analyse(s),[lv,why]=status(s,r),u=esc(s.unit);
+ let head='';
+ if(!r.ok)head=`<div class="big">–</div><div class="when">Add readings to start the clock.</div>`;
+ else if(r.action.passed)head=`<div class="big">Now</div><div class="when">The latest reading, ${r.last.v} ${u}, is past the action level.</div>`;
+ else if(r.action.mid)head=`<div class="big">${Math.max(0,Math.round((r.action.mid-today())/DAY))}<small> days</small></div><div class="when">to the action level of ${s.action} ${u}: expected <b>${fmt(r.action.mid)}</b>, likely between <b>${fmt(r.action.early)}</b> and <b>${r.action.late?fmt(r.action.late):'after 6 months'}</b>.</div>`;
+ else head=`<div class="big">&gt;6<small> months</small></div><div class="when">The current trend does not reach the action level of ${s.action} ${u}${r.action.early?`; the earliest plausible date is <b>${fmt(r.action.early)}</b>`:''}.</div>`;
+ const al=!r.ok?'–':r.alert.passed?'passed':r.alert.mid?`${fmt(r.alert.mid)} (${daysTxt(r.alert.mid)})`:'not on current trend';
+ const acc=r.ok&&r.prev!=null?(r.b>r.prev*1.25&&r.b>0?'speeding up':r.b<r.prev*.75?'slowing down':'steady'):'–';
+ $('#clock').innerHTML=`<div class="sname">${esc(s.name)}</div><div class="lvl" style="background:${LC[lv]};color:${TC[lv]}">${LV[lv]} · ${why}</div>${head}
+ <dl class="kv"><div><dt>Latest reading</dt><dd>${r.ok?`${r.last.v} ${u} · ${fmt(r.last.t)}`:'–'}</dd></div><div><dt>Rate, last ${r.ok?r.W.length:'–'} readings</dt><dd>${r.ok?(r.b>=0?'+':'')+r.b.toFixed(2)+' '+u+'/day':'–'}</dd></div><div><dt>Rate limit</dt><dd>${s.rate} ${u}/day</dd></div><div><dt>Trend vs earlier window</dt><dd>${acc}${r.ok&&r.prev!=null?` (was ${r.prev.toFixed(2)})`:''}</dd></div><div><dt>Alert level ${s.alert} ${u}</dt><dd>${al}</dd></div><div><dt>Scatter about trend</dt><dd>±${r.ok?r.sd.toFixed(2):'–'} ${u}</dd></div></dl>`;
+ return r;
+}
+const nice=v=>{const p=10**Math.floor(Math.log10(Math.max(v,1e-9)));for(const m of [1,2,2.5,5,10])if(m*p>=v)return m*p;return 10*p};
+function draw(){
+ const svg=$('#ch'),W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+ const s=S(),r=analyse(s),narrow=W<520,ml=narrow?44:56,mr=narrow?14:90,mt=22,mb=34;
+ if(!r.pts.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" class="m">No readings yet</text>`;return}
+ const tA=r.pts[0].t,tEnd=r.ok?Math.max(r.now+14*DAY,Math.min(r.action.late||r.action.mid||r.now+21*DAY,r.now+60*DAY)+5*DAY):r.pts[r.pts.length-1].t+DAY;
+ const vmax=Math.max(+s.action||0,...r.pts.map(p=>p.v))*1.12,step=nice(vmax/5),ym=Math.ceil(vmax/step)*step;
+ const X=t=>ml+(t-tA)/(tEnd-tA)*(W-ml-mr),Y=v=>mt+(1-v/ym)*(H-mt-mb);
+ let o='';
+ for(let v=0;v<=ym+1e-9;v+=step)o+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-width="${v?.8:1.4}"/><text x="${ml-6}" y="${Y(v)+4}" text-anchor="end" class="m">${+v.toFixed(6)}</text>`;
+ o+=`<text x="${ml}" y="${mt-4}" class="m">${esc(s.unit)}</text>`;
+ const span=(tEnd-tA)/DAY,ts=span>120?28:span>50?14:7;for(let t=tA;t<=tEnd;t+=ts*DAY)o+=`<text x="${X(t)}" y="${H-12}" text-anchor="middle" class="m">${fmt(t)}</text>`;
+ let ei=0;r.pts.forEach(p=>{if(p.e){o+=`<line x1="${X(p.t)}" x2="${X(p.t)}" y1="${mt}" y2="${H-mb}" stroke="var(--mute)" stroke-dasharray="3 4" opacity=".7"/>${narrow?'':`<text x="${X(p.t)+4}" y="${mt+18+(ei%2)*16}" class="m halo">${esc(p.e)}</text>`}`;ei++}});
+ o+=`<line x1="${X(today())}" x2="${X(today())}" y1="${mt}" y2="${H-mb}" stroke="var(--ink)" stroke-width="1.5"/><text x="${X(today())-4}" y="${H-mb-6}" text-anchor="end" class="halo">Today</text>`;
+ if(r.ok){const d0=(r.W[0].t-r.t0)/DAY,d1=(tEnd-r.t0)/DAY,up=[],dn=[],md=[];for(let i=0;i<=80;i++){const d=d0+(d1-d0)*i/80,t=r.t0+d*DAY;md.push([X(t),Y(Math.min(ym,Math.max(0,r.f(d))))]);up.push([X(t),Y(Math.min(ym,Math.max(0,r.f(d)+r.band(d))))]);dn.push([X(t),Y(Math.min(ym,Math.max(0,r.f(d)-r.band(d))))])}
+  const P=a=>a.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+  o+=`<polygon points="${P(up)} ${P(dn.reverse())}" fill="var(--acc)" opacity=".18"/><polyline points="${P(md)}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-dasharray="7 4"/>`}
+ [[+s.alert,'var(--amb)','Alert',r.alert],[+s.action,'var(--red)','Action',r.action]].forEach(([v,c,n,cr])=>{if(!(v>0))return;o+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="${c}" stroke-width="2" ${n==='Alert'?'stroke-dasharray="8 4"':''}/>`+(narrow?`<text x="${ml+4}" y="${Y(v)-5}" class="halo" style="fill:${c}" font-weight="600">${n} ${v}</text>`:`<text x="${W-mr+6}" y="${Y(v)+4}" style="fill:${c}" font-weight="600">${n} ${v}</text>`);
+  if(cr&&!cr.passed&&cr.mid&&cr.mid<=tEnd){if(cr.early)o+=`<line x1="${X(cr.early)}" x2="${X(Math.min(cr.late||tEnd,tEnd))}" y1="${Y(v)}" y2="${Y(v)}" stroke="${c}" stroke-width="7" opacity=".35" stroke-linecap="round"/>`;o+=`<circle cx="${X(cr.mid)}" cy="${Y(v)}" r="7" fill="var(--bg)" stroke="${c}" stroke-width="3"/><text x="${X(cr.mid)}" y="${Y(v)-12}" text-anchor="middle" class="halo" font-weight="600">${fmt(cr.mid)}</text>`}});
+ o+=`<polyline points="${r.pts.map(p=>X(p.t).toFixed(1)+','+Y(p.v).toFixed(1)).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`+r.pts.map((p,i)=>`<circle cx="${X(p.t)}" cy="${Y(p.v)}" r="${r.ok&&i>=r.pts.length-r.W.length?4.5:3.5}" fill="${r.ok&&i>=r.pts.length-r.W.length?'var(--acc)':'var(--ink)'}" stroke="var(--bg)" stroke-width="1.5"/>`).join('');
+ svg.innerHTML=o;
+}
+function renderRows(){
+ const s=S();$('#rows').innerHTML=s.rows.map((r,i)=>`<tr><td><input type="date" id="d${i}" aria-label="Date" data-r="${i}" data-f="d" value="${esc(r.d)}"></td><td><input type="number" step="any" id="v${i}" aria-label="Value" data-r="${i}" data-f="v" value="${esc(r.v)}" style="width:7em"></td><td><input type="text" id="e${i}" aria-label="Event" data-r="${i}" data-f="e" value="${esc(r.e)}" placeholder="–"></td><td class="x"><button type="button" data-act="delRow" data-i="${i}" aria-label="Remove reading">×</button></td></tr>`).join('');
+}
+function renderSet(){
+ const s=S(),F=(l,k,t='number',st='any')=>`<label class="f"><span>${l}</span><input type="${t}" step="${st}" id="s-${k}" data-s="${k}" value="${esc(s[k])}"></label>`;
+ $('#set').innerHTML=F('Instrument name','name','text')+F('Unit','unit','text')+F('Alert level','alert')+F('Action level','action')+F('Rate limit per day','rate')+F('Trend window (readings)','win','number','1');
+}
+function out(){renderTabs();renderClock();draw();save()}
+function all(){out();renderRows();renderSet()}
+document.addEventListener('input',e=>{
+ const t=e.target,s=S();
+ if(t.dataset.r!=null){const r=s.rows[+t.dataset.r];if(!r)return;r[t.dataset.f]=t.dataset.f==='v'?t.value:t.value;out()}
+ else if(t.dataset.s){s[t.dataset.s]=t.type==='number'?parseFloat(t.value):t.value;out()}
+});
+const act={
+ addRow:()=>{const s=S(),l=s.rows[s.rows.length-1];s.rows.push({d:iso(today()),v:l?l.v:'',e:''});all();const i=$('#v'+(s.rows.length-1));if(i)i.focus()},
+ delRow:d=>{S().rows.splice(+d.i,1);all()},
+ paste:()=>{const s=S();let n=0,bad=0;$('#paste').value.split(/\r?\n/).forEach(l=>{if(!l.trim())return;const [a,b,...c]=l.split(/[,;\t]/).map(x=>x.trim());const t=Date.parse(a),v=parseFloat(b);if(!isFinite(t)||!isFinite(v)){bad++;return}s.rows.push({d:iso(t),v,e:c.join(', ')});n++});s.rows.sort((a,b)=>Date.parse(a.d)-Date.parse(b.d));$('#paste').value='';all();$('#pm').textContent=`${n} added${bad?', '+bad+' lines skipped':''}.`},
+ addSensor:()=>{D.sensors.push({name:'New instrument',unit:'mm',alert:25,action:40,rate:1,win:6,rows:[]});D.cur=D.sensors.length-1;all()},
+ delSensor:()=>{if(D.sensors.length<2)return;D.sensors.splice(D.cur,1);D.cur=0;all()},
+ reset:()=>{D=JSON.parse(JSON.stringify(SAMPLE));all()}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.tab!=null){D.cur=+b.dataset.tab;all()}else if(b.dataset.act&&act[b.dataset.act])act[b.dataset.act](b.dataset)});
+all();
+const ro=new ResizeObserver(()=>draw());ro.observe($('#ch'));
+}
+</script>
+</body>
+</html>
