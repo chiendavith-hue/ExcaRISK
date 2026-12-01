@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Free web app for stage-by-stage risk forecasting of braced excavations: wall deflection, settlement, basal heave, piping, embedment, strut design and surcharge, updated by monitoring readings along a corridor.">
+<meta name="keywords" content="ExcaStage, excavation, braced excavation, retaining wall, wall deflection, strut design, basal heave, open-cut subway, geotechnical">
+<meta name="author" content="Chien Davith">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://chiendavith-hue.github.io/ExcaRISK/excastage/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ExcaStage – staged excavation risk forecaster">
+<meta property="og:description" content="Free web app for stage-by-stage risk forecasting of braced excavations: wall deflection, settlement, basal heave, piping, embedment, strut design and surcharge, updated by monitoring readings along a corridor.">
+<meta property="og:url" content="https://chiendavith-hue.github.io/ExcaRISK/excastage/">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "ExcaStage", "applicationCategory": "EngineeringApplication", "operatingSystem": "Web browser", "description": "Free web app for stage-by-stage risk forecasting of braced excavations: wall deflection, settlement, basal heave, piping, embedment, strut design and surcharge, updated by monitoring readings along a corridor.", "author": {"@type": "Person", "name": "Chien Davith"}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "url": "https://chiendavith-hue.github.io/ExcaRISK/excastage/"}</script>
+
+<title>ExcaStage – staged excavation risk forecaster</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an engineer's live design-and-monitoring workstation for staged braced excavations
+   IDEA a geotechnical analysis program: input tree docked left, live results and drawings right
+   PICTURE the active analysis view (section, deflection, settlement, pressure, struts, history, corridor), drawn large
+   COLOUR night instrument bar #16191c, steel panels, the soil's own earth tones, alarm red for action level
+   TYPE Inter Tight 600 display + Inter text
+   LAYOUT laptop: 360px input dock | results (KPI strip, view tabs, chart, risk board, stage table); phone: bar, KPIs, chart, then inputs */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16191c);--ink:light-dark(#111417,#e9edf0);--mute:light-dark(#56616b,#9ba6af);--panel:light-dark(#eef1f3,#1d2125);--steel:light-dark(#d5dbe0,#2c3238);--line:light-dark(#c6ced4,#394047);--void:light-dark(#f7f9fa,#111416);--acc:light-dark(#1d5e8a,#72b6e3);--wat:light-dark(#2a7fc0,#6db8f0);--red:#e8251a;--l0:#9fd4b0;--l1:#f5d76e;--l2:#f4a259;--l3:#e8251a}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
+h1,h2,h3{font-family:"Inter Tight",Inter,system-ui,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+button{font:inherit;font-weight:600;min-height:40px;padding:0 14px;border-radius:6px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+button.gh{background:transparent;color:var(--ink);border-color:var(--line)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:6px 8px;min-height:40px;width:100%}
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+input::-webkit-inner-spin-button,input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--ink)}
+.bar{background:#16191c;color:#f1f4f6;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px max(12px,1.5vw);border-bottom:1px solid #000}
+.bar h1{font-size:22px;font-weight:700;color:#fff;margin-right:6px}
+.bar select,.bar input{background:#22272c;color:#f1f4f6;border-color:#3c444b;width:auto}
+.bar select{max-width:15em}
+.bar button{background:#2c333a;color:#f1f4f6;border-color:#3c444b}
+.bar .grow{flex:1 1 20px}
+.stp{display:flex;align-items:center;gap:6px}
+.stp button{width:40px;padding:0;font-size:20px}
+input[type=range]{accent-color:var(--red);width:130px;border:0;padding:0;background:transparent}
+.stp output{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;min-width:7.5em}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-weight:600;font-size:14px;white-space:nowrap}
+.app{display:grid;grid-template-columns:minmax(300px,360px) minmax(0,1fr);min-height:0}
+.side{overflow:auto;background:var(--panel);border-right:1px solid var(--line);padding:6px 0 40px}
+.res{overflow:auto;padding:14px max(14px,1.6vw) 40px}
+details.sec{border-bottom:1px solid var(--line)}
+details.sec>summary{list-style:none;cursor:pointer;padding:12px 16px;font:600 16px/1.2 "Inter Tight",sans-serif;display:flex;justify-content:space-between;align-items:center;gap:8px}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary::after{content:"+";font-size:20px;color:var(--mute)}
+details.sec[open]>summary::after{content:"−"}
+details.sec>summary small{font:500 13px Inter,sans-serif;color:var(--mute);margin-left:auto}
+.sb{padding:0 16px 14px;display:grid;gap:8px}
+.r{display:grid;grid-template-columns:minmax(0,1fr) 11em;align-items:center;gap:8px;font-size:14px}
+.r>span{color:var(--mute)}
+.u{position:relative}
+.u input{padding-right:3.9em;text-align:right;font-variant-numeric:tabular-nums}
+.u i{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-style:normal;font-size:13px;color:var(--mute);pointer-events:none}
+.chk{display:flex;gap:10px;align-items:center;font-size:14px;min-height:36px}
+.ro{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:6px 10px;background:var(--bg);border-radius:5px;border:1px solid var(--line)}
+.ro b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.hint{font-size:13px;color:var(--mute);margin:0}
+.st{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr) 40px;gap:6px;align-items:center;font-size:13px;color:var(--mute)}
+.st input{text-align:right}
+.st input[type=text]{text-align:left}
+.x{width:40px;padding:0;font-size:18px;background:transparent;color:var(--mute);border-color:var(--line)}
+.ly{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px;display:grid;gap:6px}
+.ly .h{display:grid;grid-template-columns:14px minmax(0,1fr) 8em 40px;gap:6px;align-items:center}
+.ly .sw{width:14px;height:40px;border-radius:3px}
+.ly .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ly label{font-size:12.5px;color:var(--mute);display:grid;gap:2px}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+.btns button{min-height:36px;padding:0 10px;font-size:14px}
+.rd{display:grid;grid-template-columns:minmax(0,1fr) 8.6em;gap:8px;align-items:center;font-size:14px}
+.rd.on span{font-weight:700}
+.rd small{color:var(--mute)}
+textarea{width:100%;min-height:110px;font:13px/1.4 ui-monospace,Menlo,monospace;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:8px}
+.kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+@media(min-width:1500px){.kpi{grid-template-columns:repeat(8,minmax(0,1fr))}}
+@media(max-width:600px){.kpi{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.k{background:var(--panel);border-radius:6px;padding:8px 10px;display:grid;gap:1px;border:1px solid transparent}
+.k span{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px}
+.k span i{width:10px;height:10px;border-radius:2px;flex:none}
+.k b{font:700 22px/1.15 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.k small{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.k.risk{color:#111}
+.k.risk span,.k.risk small{color:inherit;opacity:.85}
+.vt{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:4px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.vt button{flex:none;background:transparent;color:var(--mute);border:0;border-bottom:3px solid transparent;border-radius:0;padding:0 10px;min-height:42px}
+.vt button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--red)}
+.vh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 16px;margin-bottom:6px}
+.vh h2{font-size:20px;font-weight:600}
+.vh p{margin:0;font-size:13px;color:var(--mute)}
+.fig{position:relative;height:clamp(340px,52vh,560px);border:1px solid var(--line);border-radius:8px;background:var(--void);overflow:hidden}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Inter,system-ui,sans-serif;fill:var(--ink)}
+svg .m{fill:var(--mute)}
+svg .halo{paint-order:stroke;stroke:var(--void);stroke-width:4px;stroke-linejoin:round}
+svg .soil{fill:#16130f;paint-order:stroke;stroke:rgba(255,255,255,.6);stroke-width:3px}
+.leg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--mute);margin:8px 0 0}
+.leg i{display:inline-block;width:18px;height:10px;border-radius:2px;vertical-align:0;margin-right:6px}
+.blk{margin-top:22px}
+.scroll{overflow-x:auto}
+.mx{display:grid;grid-template-columns:minmax(6em,max-content) repeat(var(--k),minmax(66px,1fr));gap:3px}
+.mh{font-size:13px;font-weight:600;text-align:center;color:var(--mute);display:grid;align-content:end;padding-bottom:3px}
+.mh small{font-weight:500;font-size:13px}
+.mr{background:transparent;color:var(--ink);border:0;text-align:left;display:grid;align-content:center;padding:2px 8px;border-radius:4px;line-height:1.2;min-height:46px}
+.mr small{font-weight:500;font-size:13px;color:var(--mute)}
+.mr.on{background:var(--steel)}
+.mc{border:0;border-radius:4px;min-height:46px;display:grid;align-content:center;text-align:center;padding:3px;line-height:1.15;font-variant-numeric:tabular-nums}
+.mc b{font-size:16px}
+.mc small{font-weight:500;font-size:13px}
+.mc.ob{box-shadow:inset 0 0 0 3px rgba(0,0,0,.5)}
+.mc.sel{outline:3px solid var(--ink);outline-offset:2px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:14px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:13px;color:var(--mute);font-weight:600;vertical-align:bottom}
+th:first-child,td:first-child{text-align:left}
+tr.on td{background:var(--panel)}
+tbody tr{cursor:pointer}
+.meth{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px 24px;font-size:14px;color:var(--mute)}
+.meth b{color:var(--ink)}
+.meth p{margin:0}
+@media(max-width:980px){
+ html,body{height:auto}
+ body{display:block;overflow:auto}
+ .bar{position:sticky;top:0;z-index:5}
+ .app{display:flex;flex-direction:column}
+ .res{order:1;overflow:visible}
+ .side{order:2;overflow:visible;border-right:0;border-top:1px solid var(--line)}
+}
+@media(max-width:600px){.bar h1{font-size:18px;width:100%}.fig{height:380px}table{font-size:13px}th,td{padding:6px 4px}input[type=range]{width:100px}.k b{font-size:19px}}
+@media(prefers-reduced-motion:no-preference){.mc,.k{transition:background-color .3s}}
+</style>
+</head>
+<body>
+<header class="bar">
+ <h1>ExcaStage</h1>
+ <select id="st" aria-label="Station"></select>
+ <div class="stp">
+  <button type="button" data-act="prev" aria-label="Previous stage">‹</button>
+  <input type="range" id="sg" min="0" max="4" value="0" aria-label="Excavation stage">
+  <button type="button" data-act="next" aria-label="Next stage">›</button>
+  <output id="sgl"></output>
+ </div>
+ <span id="srisk" class="pill"></span>
+ <span class="grow"></span>
+ <button type="button" data-act="toInputs" id="toin">Inputs</button>
+</header>
+
+<div class="app">
+ <aside class="side" id="side" aria-label="Inputs"></aside>
+
+ <main class="res">
+  <div class="kpi" id="kpi"></div>
+  <div class="vt" role="tablist" id="vt">
+   <button type="button" role="tab" data-v="sec">Section</button>
+   <button type="button" role="tab" data-v="defl">Wall deflection</button>
+   <button type="button" role="tab" data-v="sett">Settlement</button>
+   <button type="button" role="tab" data-v="pres">Earth pressure</button>
+   <button type="button" role="tab" data-v="str">Struts</button>
+   <button type="button" role="tab" data-v="hist">Stage history</button>
+   <button type="button" role="tab" data-v="corr">Corridor learning</button>
+  </div>
+  <div class="vh"><h2 id="vtitle"></h2><p id="vnote"></p></div>
+  <div class="fig" id="figbox"><svg id="ch" role="img" aria-label="Analysis chart"></svg></div>
+  <div class="leg" id="vleg"></div>
+
+  <div class="blk">
+   <div class="vh"><h2>Risk board</h2><p id="sum"></p></div>
+   <div class="scroll"><div class="mx" id="mx"></div></div>
+   <div class="leg"><span><i style="background:var(--l0)"></i>Low</span><span><i style="background:var(--l1)"></i>Medium</span><span><i style="background:var(--l2)"></i>High</span><span><i style="background:var(--l3)"></i>Very high</span><span>Cells show forecast median δh (mm) and the chance of passing the action level. Outlined cells are measured.</span></div>
+  </div>
+
+  <div class="blk">
+   <div class="vh"><h2 id="tbh">Stage checks</h2><p>Click a row to open that stage.</p></div>
+   <div class="scroll"><table id="tb"></table></div>
+  </div>
+
+  <div class="blk">
+   <div class="vh"><h2>Methods</h2><p>A screening tool for planning and monitoring. It does not replace staged FEM analysis or a design check.</p></div>
+   <div class="meth">
+    <p><b>Wall deflection.</b> Clough et al. (1989) chart, approximated as δh/H against system stiffness S = EI/(γw·h⁴) and the basal heave FS; h is the unsupported height below the lowest strut. Approximate digitisation: verify against the original chart.</p>
+    <p><b>Learning.</b> ln m, the multiplier on the chart, is a Gaussian process along chainage. Each reading updates m at its station and, more weakly, at neighbours; later stages use the updated m with a 90% band.</p>
+    <p><b>Pressures.</b> Rankine active and passive (sand: effective, clay: undrained total). Net water pressure rises to the inside water level and falls to zero at the toe. Embedment FS = passive ÷ active moment about the lowest strut, or about the toe when cantilevered.</p>
+    <p><b>Surcharge.</b> Uniform q enters the vertical stress and the Peck envelope as K·q (K = Ka for sand, 1 for undrained clay). Strip loads add Boussinesq lateral stress for an unyielding wall, 2q/π(β − sinβ·cos2α), and their share inside 0.7B adds to the basal heave load.</p>
+    <p><b>Other checks.</b> Basal heave: Terzaghi, 5.7su/(γH + q − suH/0.7B). Piping: γ′/(γw·i), i = Δh/(Δh + 2D). Struts: Peck (1969) envelopes plus net water, tributary areas, capacity φPn from AISC 360 column curve. Settlement: R·δh with the Hsieh &amp; Ou (1998) concave profile; building categories after Rankine (1988).</p>
+   </div>
+  </div>
+ </main>
+</div>
+
+<script>
+{
+const $=q=>document.querySelector(q);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const ok=v=>v!=null&&v!==''&&isFinite(v);
+const f0=v=>ok(v)?Math.round(v).toLocaleString('en-US'):'–';
+const f1=v=>ok(v)?(+v).toFixed(1):'–';
+const f2=v=>ok(v)?(+v).toFixed(2):'–';
+const fs=v=>v==null?'n/a':v>=9.99?'>10':f2(v);
+const pct=p=>!ok(p)?'–':p<.005?'<1%':p>.995?'>99%':Math.round(p*100)+'%';
+const LV=['Low','Medium','High','Very high'],LC=['var(--l0)','var(--l1)','var(--l2)','var(--l3)'],TC=['#111','#111','#111','#fff'],BC=['Negligible','Slight','Moderate','High'];
+const GW=9.81;
+const WALLS={hpile:['H-pile + lagging, H-300 @ 1.8 m',2.4e4],sheet:['Sheet pile, Type IV',8.1e4],cip:['CIP wall, Ø500 @ 0.45 m',1.7e5],scw:['SCW Ø550 + H-300 @ 0.9 m',6.5e4],dwall:['Diaphragm wall, 0.8 m',1.19e6],dwall10:['Diaphragm wall, 1.0 m',2.33e6],custom:['Custom EI',null]};
+const SECS={H250:['H-250×250×9×14',92.18,6.29],H300:['H-300×300×10×15',119.8,7.51],H350:['H-350×350×12×19',173.9,8.84],H400:['H-400×400×13×21',218.7,10.1],H300D:['2H-300×300 (double)',239.6,7.51]};
+const KEY='excastage-v3';
+const L=(n,t,th,g,su,phi,N)=>({n,t,th,g,su,phi,N});
+const DEMO={
+ project:{B:12,toe:21,wall:'cip',EI:1.7e5,qon:true,q:10,drw:1,wt:true,bon:true,x1:5,x2:17,bload:true,bq:60},
+ loads:[{n:'Material stockpile',q:30,a:1,b:3}],
+ strut:{sec:'H350',fy:275,sh:3,nsup:1,lf:1.5},
+ stages:[{n:'S1',d:2,s:null},{n:'S2',d:5,s:1},{n:'S3',d:8,s:4},{n:'S4',d:11,s:7},{n:'S5',d:14,s:10}],
+ stations:[
+  {u:'a',id:'STA-1',ch:0,gwt:3.5,layers:[L('Fill','sand',2,18,0,28,8),L('Alluvial sand','sand',4,18.5,0,30,14),L('Weathered soil','sand',6,19,0,32,30),L('Weathered rock','rock',12,21,0,38,50)]},
+  {u:'b',id:'STA-2',ch:95,gwt:3,layers:[L('Fill','sand',2.5,18,0,28,6),L('Alluvial clay','clay',4,17.6,35,0,5),L('Alluvial sand','sand',3,18.5,0,30,15),L('Weathered soil','sand',6,19,0,32,32),L('Weathered rock','rock',10,21,0,38,50)]},
+  {u:'c',id:'STA-3',ch:190,gwt:2.5,layers:[L('Fill','sand',2,18,0,27,5),L('Soft alluvial clay','clay',9,17,30,0,3),L('Weathered soil','sand',5,19,0,31,28),L('Weathered rock','rock',10,21,0,38,50)]},
+  {u:'d',id:'STA-4',ch:285,gwt:2,layers:[L('Fill','sand',3,17.5,0,27,5),L('Soft alluvial clay','clay',6,16.8,25,0,2),L('Medium clay','clay',6,17.8,55,0,7),L('Alluvial sand','sand',3,18.5,0,31,18),L('Weathered rock','rock',8,21,0,38,50)]},
+  {u:'e',id:'STA-5',ch:380,gwt:3,layers:[L('Fill','sand',2,18,0,28,9),L('Alluvial sand','sand',5,18.5,0,31,16),L('Weathered soil','sand',5,19.2,0,33,35),L('Weathered rock','rock',12,21,0,38,50)]},
+  {u:'f',id:'STA-6',ch:475,gwt:3.5,layers:[L('Fill','sand',2,18,0,28,8),L('Alluvial clay','clay',5,17.8,40,0,6),L('Weathered soil','sand',6,19,0,32,30),L('Weathered rock','rock',11,21,0,38,50)]},
+  {u:'g',id:'STA-7',ch:570,gwt:4,layers:[L('Fill','sand',1.5,18,0,29,10),L('Weathered soil','sand',5,19.5,0,33,40),L('Weathered rock','rock',4,21,0,38,50),L('Soft rock','rock',14,23,0,42,50)]}
+ ],
+ obs:[{u:'a',k:0,v:4},{u:'a',k:1,v:12},{u:'a',k:2,v:18},{u:'b',k:0,v:6},{u:'b',k:1,v:19},{u:'b',k:2,v:33},{u:'c',k:0,v:9},{u:'c',k:1,v:31}],
+ set:{alert:35,action:50,R:0.75,m0:1,sp:0.35,lam:150,se:0.15}
+};
+const valid=x=>x&&Array.isArray(x.stations)&&x.stations.length&&Array.isArray(x.stages)&&x.stages.length&&x.stations.every(s=>Array.isArray(s.layers)&&s.layers.length);
+const norm=x=>{x.project={...DEMO.project,...x.project};x.strut={...DEMO.strut,...x.strut};x.set={...DEMO.set,...x.set};x.obs=Array.isArray(x.obs)?x.obs:[];x.loads=Array.isArray(x.loads)?x.loads:clone(DEMO.loads);x.stations.forEach((s,i)=>{if(!s.u)s.u='s'+i+Date.now().toString(36)});return x};
+let S=null;try{const t=localStorage.getItem(KEY);if(t)S=JSON.parse(t)}catch(e){S=null}
+S=norm(valid(S)?S:clone(DEMO));
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let ui={s:2,k:2,v:'sec'};
+try{const v=localStorage.getItem(KEY+'-view');if(v)ui.v=v}catch(e){}
+
+/* ================= engine ================= */
+const layerAt=(st,z)=>{let top=0;for(const l of st.layers){const t=+l.th||0;if(z<top+t)return l;top+=t}return st.layers[st.layers.length-1]};
+const avg=(st,H,fn)=>{const n=Math.max(8,Math.ceil(H/0.1));let a=0;for(let i=0;i<n;i++)a+=fn(layerAt(st,(i+.5)*H/n));return a/n};
+const rad=d=>d*Math.PI/180,KA=p=>Math.tan(rad(45-p/2))**2,KP=p=>Math.tan(rad(45+p/2))**2;
+const toeOf=H=>Math.max(H+0.5,+S.project.toe||H+1);
+const qU=()=>S.project.qon?Math.max(0,+S.project.q||0):0;
+const strips=()=>{const P=S.project,a=(S.loads||[]).filter(l=>+l.q>0&&+l.b>0).map(l=>({n:l.n,q:+l.q,a:Math.max(0,+l.a||0),b:+l.b}));if(P.bon&&P.bload&&+P.bq>0){const x1=Math.max(0,+P.x1||0),x2=Math.max(x1+.5,+P.x2||0);a.push({n:'Building',q:+P.bq,a:x1,b:x2-x1,bld:true})}return a};
+let STR=[];
+/* Boussinesq strip load on an unyielding wall (doubled): σh = 2q/π (β − sinβ cos2α) */
+const dsig=z=>{const zz=Math.max(.01,z);let s=0;for(const t of STR){const t1=Math.atan(t.a/zz),t2=Math.atan((t.a+t.b)/zz),b=t2-t1,al=t1+b/2;s+=Math.max(0,2*t.q/Math.PI*(b-Math.sin(b)*Math.cos(2*al)))}return s};
+const qBasal=B=>{const w=0.7*Math.max(1,B);let q=qU();for(const t of STR){const ov=Math.max(0,Math.min(t.a+t.b,w)-Math.max(t.a,0));q+=t.q*ov/w}return q};
+const basal=(st,H)=>{const l=layerAt(st,H+0.05);if(!l||l.t!=='clay')return null;const su=Math.max(1,+l.su||1),g=avg(st,H,x=>+x.g||18),P=S.project;const den=g*H+qBasal(+P.B||1)-su*H/(0.7*Math.max(1,+P.B||1));return den<=0?9.99:Math.min(9.99,5.7*su/den)};
+const CR=[[1,3,.65],[1.1,2,.5],[1.4,1,.32],[2,.55,.22],[3,.32,.15]];
+const clough=(Sv,FS)=>{const f=clamp(FS,1,3),t=(clamp(Math.log10(Sv),.5,4)-1)/2.5;const v=r=>Math.exp(Math.log(r[1])+t*(Math.log(r[2])-Math.log(r[1])));let i=0;while(i<CR.length-2&&f>CR[i+1][0])i++;const a=CR[i],b=CR[i+1],w=(f-a[0])/(b[0]-a[0]);return v(a)+w*(v(b)-v(a))};
+const strutLv=k=>{const d=+S.stages[k].d||0;return S.stages.slice(0,k+1).map(s=>s.s).filter(v=>ok(v)&&+v>0&&+v<d).map(Number).sort((a,b)=>a-b)};
+const netU=(st,H,z)=>{const P=S.project;if(!P.wt)return 0;const gw=+st.gwt,wl=H+(+P.drw||0),toe=toeOf(H);if(!(z>gw))return 0;if(z<=wl)return GW*(z-gw);const top=GW*Math.max(0,wl-gw);return toe>wl?top*Math.max(0,(toe-z)/(toe-wl)):0};
+/* pressure profile behind (active) and in front (passive) of the wall */
+function pres(st,H){
+ const P=S.project,toe=toeOf(H),dz=0.1,n=Math.round(toe/dz),gw=+st.gwt,wl=H+(+P.drw||0);
+ const z=[],pa=[],pp=[],du=[],sur=[];let sv=qU(),sf=0;
+ for(let i=0;i<=n;i++){
+  const zz=i*dz;if(i){const l=layerAt(st,zz-dz/2),g=+l.g||18;sv+=g*dz;if(zz-dz/2>H)sf+=g*dz}
+  const l=layerAt(st,Math.min(zz+1e-6,toe-1e-6)),u=zz>gw?GW*(zz-gw):0,uf=zz>wl?GW*(zz-wl):0,d=netU(st,H,zz);
+  let a,p=0;
+  const ds=dsig(zz);let sc;
+  if(l.t==='clay'){a=Math.max(0,sv-2*Math.max(1,+l.su||1))+ds;sc=qU()+ds;if(zz>H)p=sf+2*Math.max(1,+l.su||1)}
+  else{const ph=+l.phi||30;a=KA(ph)*Math.max(0,sv-u)+d+ds;sc=KA(ph)*qU()+ds;if(zz>H)p=KP(ph)*Math.max(0,sf-uf)}
+  z.push(zz);pa.push(a);pp.push(p);du.push(d);sur.push(sc);
+ }
+ return{z,pa,pp,du,sur,toe,dz};
+}
+function embFS(pr,H,lv){const t=pr.toe,cant=!lv.length,zp=cant?0:lv[lv.length-1];let Ma=0,Mp=0;pr.z.forEach((z,i)=>{if(cant){Ma+=pr.pa[i]*(t-z)*pr.dz;Mp+=pr.pp[i]*(t-z)*pr.dz}else if(z>=zp){Ma+=pr.pa[i]*(z-zp)*pr.dz;Mp+=pr.pp[i]*(z-zp)*pr.dz}});return Ma>0?Math.min(9.99,Mp/Ma):9.99}
+function piping(st,H){const P=S.project;if(!P.wt)return null;const l=layerAt(st,H+.05);if(l.t==='clay')return null;const dh=H+(+P.drw||0)-(+st.gwt);if(dh<=0)return 9.99;const D=toeOf(H)-H;const i=dh/(dh+2*Math.max(.01,D));const gp=Math.max(1,(+l.g||19)-GW);return Math.min(9.99,gp/(GW*i))}
+function peck(st,H){
+ const P=S.project,n=Math.max(20,Math.ceil(H/0.1));let nc=0,suS=0,phiS=0,ng=0;
+ for(let i=0;i<n;i++){const l=layerAt(st,(i+.5)*H/n);if(l.t==='clay'){nc++;suS+=Math.max(1,+l.su||1)}else{ng++;phiS+=+l.phi||30}}
+ const g=avg(st,H,x=>+x.g||18),fsn=ng/n,fc=nc/n,pS=0.65*KA(ng?phiS/ng:30)*g*H,su=nc?suS/nc:50,Nst=g*H/su,soft=Nst>4,pC=soft?Math.max(g*H*(1-4/Nst),0.3*g*H):0.3*g*H;
+ return z=>{const r=z/H,sh=soft?Math.min(1,r/.25):(r<.25?r/.25:r>.75?(1-r)/.25:1);return fsn*pS+fc*pC*sh+qU()*(fsn*KA(ng?phiS/ng:30)+fc)+dsig(z)+netU(st,H,z)};
+}
+const cap=()=>{const T=S.strut,s=SECS[T.sec]||SECS.H350,B=Math.max(1,+S.project.B||10),KL=B/((+T.nsup||0)+1)*100,sl=KL/s[2],E=205000,fy=Math.max(100,+T.fy||275),Fe=Math.PI**2*E/sl**2,Fcr=sl<=4.71*Math.sqrt(E/fy)?0.658**(fy/Fe)*fy:0.877*Fe;return{phiPn:0.9*Fcr*s[1]*100/1000,sl,KL:KL/100,name:s[0]}};
+function struts(st,H,lv){if(!lv.length)return null;const p=peck(st,H),sh=+S.strut.sh||3;const loads=lv.map((z,i)=>{const a=i?(lv[i-1]+z)/2:0,b=i<lv.length-1?(z+lv[i+1])/2:(z+H)/2;let s=0;const m=40;for(let j=0;j<m;j++)s+=p(a+(j+.5)*(b-a)/m)*(b-a)/m;return s*sh});return{loads,max:Math.max(...loads),p}}
+const PR=[[0,.5],[.5,1],[2,.1],[4,0]];
+const prof=r=>{if(r<0||r>=4)return 0;for(let i=0;i<3;i++)if(r<=PR[i+1][0]){const a=PR[i],b=PR[i+1];return a[1]+(r-a[0])/(b[0]-a[0])*(b[1]-a[1])}return 0};
+function bldg(dvm,H){const P=S.project;if(!P.bon)return null;const x1=Math.max(0,+P.x1||0),x2=Math.max(x1+.5,+P.x2||0);let smax=0,beta=0,prev=null;for(let x=x1;x<=x2+1e-9;x+=.25){const s=dvm*prof(x/H);smax=Math.max(smax,s);if(prev!=null)beta=Math.max(beta,Math.abs(s-prev)/1000/.25);prev=s}const cs=smax<10?0:smax<50?1:smax<75?2:3,cb=beta<1/500?0:beta<1/200?1:beta<1/50?2:3;return{smax,beta,cat:Math.max(cs,cb)}}
+const shape=(r,z,amp)=>{if(!r.lv.length)return amp*Math.max(0,1-z/(1.5*r.H))**2;const zm=r.H*.9,w=Math.max(2,.45*r.H);return amp*Math.exp(-(((z-zm)/w)**2))};
+const Phi=x=>{const z=Math.abs(x)/Math.SQRT2,t=1/(1+.3275911*z);const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-z*z);return x>=0?.5*(1+y):.5*(1-y)};
+const inv=A=>{const n=A.length,M=A.map((r,i)=>[...r,...A.map((_,j)=>i===j?1:0)]);for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;[M[c],M[p]]=[M[p],M[c]];const d=M[c][c]||1e-12;for(let j=0;j<2*n;j++)M[c][j]/=d;for(let r=0;r<n;r++)if(r!==c){const f=M[r][c];if(f)for(let j=0;j<2*n;j++)M[r][j]-=f*M[c][j]}}return M.map(r=>r.slice(n))};
+let RES=[],GP=null,CAP=null;
+function compute(){
+ const st=S.stations,K=S.stages.length,T=S.set,P=S.project;CAP=cap();STR=strips();
+ const base=st.map(s=>S.stages.map((g,k)=>{const H=Math.max(.5,+g.d||.5),lv=strutLv(k),h=Math.max(1,lv.length?H-lv[lv.length-1]:H),Sv=Math.max(1,+P.EI||1e4)/(GW*h**4),FS=basal(s,H),pr=pres(s,H);return{H,h,Sv,FS,lv,pr,FSe:embFS(pr,H,lv),FSp:piping(s,H),dh:clough(Sv,FS??3)/100*H*1000,sl:struts(s,H,lv)}}));
+ base.forEach(row=>row.forEach((b,k)=>{if(k&&row[k-1].dh>b.dh)b.dh=row[k-1].dh}));
+ const grp={};for(const o of S.obs){const i=st.findIndex(s=>s.u===o.u);if(i<0||!(o.k>=0&&o.k<K)||!(+o.v>0))continue;(grp[i]=grp[i]||[]).push(Math.log(+o.v/base[i][o.k].dh))}
+ const O=Object.keys(grp).map(Number),sp2=Math.max(.0001,+T.sp||.35)**2,se2=Math.max(.0001,+T.se||.15)**2,mu0=Math.log(Math.max(.01,+T.m0||1)),lam=Math.max(1,+T.lam||150);
+ const cov=(a,b)=>sp2*Math.exp(-Math.abs(a-b)/lam);let Ki=null,al=[];
+ if(O.length){const A=O.map(i=>O.map(j=>cov(+st[i].ch,+st[j].ch)+(i===j?se2/grp[i].length:0)));Ki=inv(A);const yb=O.map(i=>grp[i].reduce((a,b)=>a+b,0)/grp[i].length-mu0);al=Ki.map(r=>r.reduce((a,v,j)=>a+v*yb[j],0))}
+ const pred=x=>{if(!O.length)return{m:mu0,v:sp2};const k=O.map(i=>cov(x,+st[i].ch));const m=mu0+k.reduce((a,v,j)=>a+v*al[j],0);let q=0;for(let a=0;a<O.length;a++)for(let b=0;b<O.length;b++)q+=k[a]*Ki[a][b]*k[b];return{m,v:Math.max(1e-6,sp2-q)}};
+ GP={pred,grp,O,mu0};
+ const z=1.645,sd0=Math.sqrt(sp2+se2),aL=Math.max(.1,+T.alert||35),aC=Math.max(.1,+T.action||50),lf=+S.strut.lf||1.5;
+ RES=st.map((s,i)=>{const g=pred(+s.ch),sd=Math.sqrt(g.v+se2);return base[i].map((b,k)=>{
+  const lm=Math.log(b.dh)+g.m,q0=Math.log(b.dh)+mu0,p50=Math.exp(lm),Pal=1-Phi((Math.log(aL)-lm)/sd),Pac=1-Phi((Math.log(aC)-lm)/sd);
+  const dv=(+T.R||.75)*p50,bd=bldg(dv,b.H),util=b.sl?b.sl.max*lf/Math.max(1,CAP.phiPn):null;
+  const chk=[[Pac>=.5?3:Pac>=.15?2:Pal>=.3?1:0,'wall deflection'],[b.FS==null?0:b.FS<1.2?3:b.FS<1.5?2:b.FS<2?1:0,'basal heave'],[b.FSp==null?0:b.FSp<1?3:b.FSp<1.5?2:b.FSp<2?1:0,'piping'],[b.FSe<1?3:b.FSe<1.2?2:b.FSe<1.5?1:0,'embedment'],[util==null?0:util>1?3:util>.85?2:util>.7?1:0,'strut capacity'],[bd?bd.cat:0,'adjacent building']];
+  let top=chk[0];for(const c of chk)if(c[0]>top[0])top=c;
+  const ob=S.obs.find(o=>o.u===s.u&&o.k===k);
+  return{...b,p50,p5:Math.exp(lm-z*sd),p95:Math.exp(lm+z*sd),pr5:Math.exp(q0-z*sd0),pr95:Math.exp(q0+z*sd0),Pal,Pac,dv,bd,util,chk,lvl:top[0],drv:top[1],obs:ob&&+ob.v>0?+ob.v:null,m:g};
+ })});
+}
+const nextK=i=>{const u=S.stations[i].u;for(let k=0;k<S.stages.length;k++)if(!S.obs.some(o=>o.u===u&&o.k===k))return k;return S.stages.length-1};
+const nice=v=>{const p=10**Math.floor(Math.log10(Math.max(Math.abs(v),1e-9)));for(const m of [1,2,2.5,5,10])if(m*p>=Math.abs(v))return m*p;return 10*p};
+const top_=v=>{const s=nice(v/5);return Math.ceil(v/s-1e-9)*s};
+const ticks=(a,b,n)=>{const lo=Math.min(a,b),hi=Math.max(a,b),s=nice((hi-lo)/Math.max(1,n)),t=[];for(let v=Math.ceil(lo/s-1e-9)*s;v<=hi+1e-9;v+=s)t.push(+v.toFixed(6));return t};
+
+/* ================= charts ================= */
+function axes(W,H,m,xd,yd,o={}){
+ const X=v=>m.l+(v-xd[0])/(xd[1]-xd[0])*(W-m.l-m.r),Y=v=>m.t+(v-yd[0])/(yd[1]-yd[0])*(H-m.t-m.b);
+ let s='';const nx=W<520?3:6,ny=Math.max(3,Math.round((H-m.t-m.b)/55));
+ ticks(yd[0],yd[1],ny).forEach(v=>{s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-width="${v===0?1.4:.8}"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end" class="m">${o.yf?o.yf(v):v}</text>`});
+ ticks(xd[0],xd[1],nx).forEach(v=>{s+=`<line x1="${X(v)}" x2="${X(v)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--line)" stroke-width="${v===0?1.4:.6}" ${v===0?'':'stroke-dasharray="2 4"'}/><text x="${X(v)}" y="${H-m.b+17}" text-anchor="middle" class="m">${o.xf?o.xf(v):v}</text>`});
+ if(o.xt)s+=`<text x="${W-m.r}" y="${m.t-8}" text-anchor="end" class="m">${o.xt}</text>`;
+ if(o.yt)s+=`<text x="${m.l}" y="${m.t-8}" class="m">${o.yt}</text>`;
+ return{X,Y,s};
+}
+const pts=(a,X,Y)=>a.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ');
+const SC={clay:['#9b7653','#8a6849'],sand:['#dcc08a','#cfb077'],rock:['#a4a49c','#919189'],fill:['#c2b29a','#b5a58c']};
+const lcol=(l,i)=>SC[/fill/i.test(l.n)?'fill':(SC[l.t]?l.t:'sand')][i%2];
+
+function vSec(s,W,H){
+ const st=S.stations[ui.s],rs=RES[ui.s],r=rs[ui.k],P=S.project,narrow=W<520;
+ const Hf=Math.max(...S.stages.map(g=>+g.d||0),1),toe=toeOf(Hf),zb=toe+2,bh=P.bon?Math.max(4,.3*Hf):2,zt=-(bh+2.5);
+ const xl=-Math.max(4,(+P.B||10)/2),xr=Math.max(2.6*Hf,(P.bon?+P.x2||0:0)+4);
+ const ml=42,mr=8,mt=6,mb=28,X=x=>ml+(x-xl)/(xr-xl)*(W-ml-mr),Z=z=>mt+(z-zt)/(zb-zt)*(H-mt-mb);
+ const dref=Math.max(...rs.map(q=>q.p95),1),A=nice(((xr-xl)*.07)/(dref/1000)/2);
+ let o=`<defs><pattern id="pc" width="14" height="8" patternUnits="userSpaceOnUse"><path d="M2 4h7" stroke="rgba(0,0,0,.18)" stroke-width="1.2"/></pattern><pattern id="ps" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="rgba(0,0,0,.2)"/><circle cx="6.5" cy="6.5" r="1" fill="rgba(0,0,0,.14)"/></pattern><pattern id="pr" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 12L12 0M-3 3L3-3M9 15L15 9" stroke="rgba(0,0,0,.16)"/></pattern></defs>`;
+ let top=0;const lb=[];
+ st.layers.forEach((l,i)=>{const last=i===st.layers.length-1,b=last?zb:top+(+l.th||0),y1=Z(top),y2=Z(Math.min(b,zb));if(y2>y1&&top<zb){o+=`<rect x="${X(xl)}" y="${y1}" width="${X(xr)-X(xl)}" height="${y2-y1}" fill="${lcol(l,i)}"/><rect x="${X(xl)}" y="${y1}" width="${X(xr)-X(xl)}" height="${y2-y1}" fill="url(#${l.t==='clay'?'pc':l.t==='rock'?'pr':'ps'})"/>`;if(y2-y1>18)lb.push([(y1+Math.min(y2,Z(zb-.5)))/2,l])}top=b});
+ o+=`<rect x="${X(xl)}" y="${Z(0)}" width="${X(0)-X(xl)}" height="${Z(r.H)-Z(0)}" fill="var(--void)"/>`;
+ const wl=r.H+(+P.drw||0);if(P.wt&&wl<toe)o+=`<line x1="${X(xl)}" x2="${X(0)}" y1="${Z(wl)}" y2="${Z(wl)}" stroke="var(--wat)" stroke-dasharray="7 4" stroke-width="1.5"/>`;
+ S.stages.forEach((g,k)=>{if(k<=ui.k||!(+g.d>0))return;const y=Z(+g.d);o+=`<line x1="${X(xl)}" x2="${X(0)}" y1="${y}" y2="${y}" stroke="var(--mute)" stroke-dasharray="3 5" opacity=".75"/>`;if(!narrow)o+=`<text x="${X(xl)+6}" y="${y-4}" class="m halo">${esc(g.n)} −${f1(+g.d)}</text>`});
+ const dvx=x=>r.dv*prof(x/r.H)*A/1000,gx=[];for(let i=0;i<=60;i++){const x=xr*i/60;gx.push([x,dvx(x)])}
+ o+=`<path d="M${X(0)},${Z(0)} ${gx.map(p=>'L'+X(p[0]).toFixed(1)+','+Z(p[1]).toFixed(1)).join(' ')} L${X(xr)},${Z(0)}Z" fill="var(--void)"/><line x1="${X(0)}" x2="${X(xr)}" y1="${Z(0)}" y2="${Z(0)}" stroke="var(--mute)" stroke-dasharray="4 4"/><polyline points="${pts(gx,X,Z)}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+ const gw=+st.gwt;if(ok(gw)&&gw<zb){const y=Z(gw),tx=X((P.bon?Math.max(+P.x2||0,0):0)+2);o+=`<line x1="${X(0)}" x2="${X(xr)}" y1="${y}" y2="${y}" stroke="var(--wat)" stroke-width="1.5" stroke-dasharray="7 4"/><path d="M${tx},${y-11}h12l-6,9z" fill="var(--wat)"/><text x="${tx+16}" y="${y-4}" class="halo" style="fill:var(--wat)">GWL −${f1(gw)}</text>`}
+ const wp=[];for(let i=0;i<=60;i++){const z=r.pr.toe*i/60;wp.push([-shape(r,z,r.p50)*A/1000,z])}
+ const wx=z=>X(-shape(r,z,r.p50)*A/1000);
+ o+=`<line x1="${X(0)}" x2="${X(0)}" y1="${Z(0)}" y2="${Z(r.pr.toe)}" stroke="var(--mute)" stroke-dasharray="3 3"/>`;
+ r.lv.forEach((z,i)=>{const y=Z(z);o+=`<line x1="${X(xl)}" x2="${wx(z)}" y1="${y}" y2="${y}" stroke="#4d5a66" stroke-width="5"/><rect x="${wx(z)-5}" y="${y-5}" width="10" height="10" fill="#4d5a66"/>`;if(!narrow&&r.sl)o+=`<text x="${(X(xl)+wx(z))/2}" y="${y-7}" text-anchor="middle" class="halo">${f0(r.sl.loads[i])} kN</text>`});
+ o+=`<polyline points="${pts(wp,X,Z)}" fill="none" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/>`;
+ o+=`<line x1="${X(xl)}" x2="${X(xl)}" y1="${Z(zt+1)}" y2="${Z(r.H)}" stroke="var(--mute)" stroke-dasharray="10 3 2 3"/><text x="${X(xl)+5}" y="${Z(zt+1)+12}" class="m">CL</text>`;
+ o+=`<text x="${(X(xl)+X(0))/2}" y="${Z(r.H)-8}" text-anchor="middle" class="halo" font-weight="600">−${f1(r.H)} m</text>`;
+ if(P.bon){const x1=+P.x1||0,x2=Math.max(x1+.5,+P.x2||0),z1=dvx(x1),z2=dvx(x2),c=r.bd?r.bd.cat:0;o+=`<path d="M${X(x1)},${Z(z1)}L${X(x2)},${Z(z2)}L${X(x2)},${Z(z2-bh)}L${X(x1)},${Z(z1-bh)}Z" fill="${LC[c]}" stroke="var(--ink)" stroke-width="1.5"/>`;const fl=Math.max(1,Math.round(bh/3));for(let f=1;f<=fl;f++){const t=f/(fl+1);o+=`<line x1="${X(x1)}" x2="${X(x2)}" y1="${Z(z1-bh*t)}" y2="${Z(z2-bh*t)}" stroke="rgba(0,0,0,.35)"/>`}o+=`<text x="${(X(x1)+X(x2))/2}" y="${Z(Math.min(z1,z2)-bh)-6}" text-anchor="middle" class="halo">Building · ${BC[c]}${P.bload&&+P.bq>0?' · '+f0(P.bq)+' kPa':''}</text>`}
+ {const yg=x=>Z(dvx(x)),uq=qU(),Q=Math.max(uq,...STR.map(t=>t.q),1),len=q=>8+30*q/Q;
+  if(uq>0){const n=Math.max(6,Math.round((X(xr)-X(0))/46));for(let i=0;i<n;i++){const x=xr*(i+.5)/n;if(P.bon&&x>=(+P.x1||0)-.5&&x<=(+P.x2||0)+.5)continue;const px=X(x),py=yg(x)-2,L_=len(uq);o+=`<line x1="${px}" x2="${px}" y1="${py-L_}" y2="${py-5}" stroke="#7a4fa0" stroke-width="1.5"/><path d="M${px-4},${py-7}h8l-4,6z" fill="#7a4fa0"/>`}o+=`<text x="${X(xr)-8}" y="${yg(xr)-len(uq)-8}" text-anchor="end" class="halo" style="fill:#7a4fa0">q = ${f0(uq)} kPa</text>`}
+  STR.filter(t=>!t.bld).forEach(t=>{const x1=t.a,x2=t.a+t.b,L_=len(t.q),n=Math.max(2,Math.round((X(x2)-X(x1))/14));let ys=[];for(let i=0;i<=n;i++){const x=x1+(x2-x1)*i/n,px=X(x),py=yg(x)-2;ys.push(py);o+=`<line x1="${px}" x2="${px}" y1="${py-L_}" y2="${py-5}" stroke="#7a4fa0" stroke-width="2"/><path d="M${px-4},${py-7}h8l-4,6z" fill="#7a4fa0"/>`}const top=Math.min(...ys)-L_;o+=`<line x1="${X(x1)}" x2="${X(x2)}" y1="${top}" y2="${top}" stroke="#7a4fa0" stroke-width="2.5"/>`;if(!narrow||STR.length<3)o+=`<text x="${(X(x1)+X(x2))/2}" y="${top-6}" text-anchor="middle" class="halo" style="fill:#7a4fa0">${esc(t.n)} · ${f0(t.q)} kPa</text>`});}
+ lb.forEach(([y,l])=>{o+=`<text x="${X(xr)-8}" y="${y+4}" text-anchor="end" class="soil">${esc(narrow?l.n:`${l.n} · ${l.t==='clay'?'su '+f0(l.su)+' kPa':'φ '+f0(l.phi)+'°'}`)}</text>`});
+ const ds=nice(zb/6);for(let z=0;z<=zb;z+=ds)o+=`<text x="${ml-6}" y="${Z(z)+4}" text-anchor="end" class="m">${z?'−'+z:'0 m'}</text>`;
+ const xs=nice(xr/(narrow?3:6));for(let x=0;x<=xr;x+=xs)o+=`<text x="${X(x)}" y="${H-8}" text-anchor="middle" class="m">${x}${x?'':' m'}</text>`;
+ o+=`<text x="${W-mr-4}" y="${mt+14}" text-anchor="end" class="m">Deformations ×${A}</text>`;
+ s.innerHTML=o;
+ return[`Section at ${st.id}, ${S.stages[ui.k].n}`,`Half-section, centreline at left. Movements drawn ${A}× true scale.`,'<span><i style="background:#4d5a66"></i>Struts with service load</span><span><i style="background:var(--wat)"></i>Water levels outside and inside</span><span>Building colour = damage category</span>'];
+}
+function vDefl(s,W,H){
+ const rs=RES[ui.s],r=rs[ui.k],toe=Math.max(...rs.map(q=>q.pr.toe)),dm=top_(Math.max(...rs.map(q=>Math.max(q.p95,q.obs||0)))*1.08);
+ const a=axes(W,H,{l:46,r:16,t:26,b:30},[0,dm],[0,toe],{yf:v=>v?'−'+v:'0',xt:'deflection toward excavation (mm)',yt:'depth (m)'});let o=a.s;const{X,Y}=a;
+ const cur=(q,amp)=>{const p=[];for(let i=0;i<=80;i++){const z=q.pr.toe*i/80;p.push([shape(q,z,amp),z])}return p};
+ o+=`<polygon points="${pts(cur(r,r.p95),X,Y)} ${pts(cur(r,r.p5).reverse(),X,Y)}" fill="var(--acc)" opacity=".18"/>`;
+ rs.forEach((q,k)=>{if(k===ui.k)return;const past=k<ui.k;o+=`<polyline points="${pts(cur(q,q.p50),X,Y)}" fill="none" stroke="var(--mute)" stroke-width="${past?1.6:1.2}" ${past?'':'stroke-dasharray="5 4"'} opacity="${past?.9:.7}"/>`});
+ o+=`<polyline points="${pts(cur(r,r.p50),X,Y)}" fill="none" stroke="var(--acc)" stroke-width="3"/>`;
+ o+=`<line x1="${X(0)}" x2="${X(dm)}" y1="${Y(r.H)}" y2="${Y(r.H)}" stroke="var(--ink)" stroke-dasharray="6 4"/><text x="${X(dm)-4}" y="${Y(r.H)-5}" text-anchor="end" class="halo">Formation −${f1(r.H)} m</text>`;
+ r.lv.forEach(z=>{o+=`<rect x="${X(0)-2}" y="${Y(z)-4}" width="14" height="8" fill="#4d5a66"/>`});
+ const zm=r.lv.length?r.H*.9:0;o+=`<text x="${X(r.p50)+8}" y="${Y(zm)+4}" class="halo" font-weight="600">${f0(r.p50)} mm</text>`;
+ if(r.obs!=null)o+=`<circle cx="${X(r.obs)}" cy="${Y(zm)}" r="6" fill="var(--ink)" stroke="var(--void)" stroke-width="2"/>`;
+ [[+S.set.alert,'#c99a06'],[+S.set.action,'var(--red)']].forEach(([v,c])=>{if(v<dm)o+=`<line x1="${X(v)}" x2="${X(v)}" y1="${Y(0)}" y2="${Y(toe)}" stroke="${c}" stroke-width="1.5" stroke-dasharray="${c==='#c99a06'?'8 4':'none'}"/>`});
+ s.innerHTML=o;
+ return['Wall deflection profile','Current stage with 90% band; earlier stages solid grey, later stages dashed.',`<span><i style="background:var(--acc)"></i>${esc(S.stages[ui.k].n)} forecast</span><span><i style="background:var(--mute)"></i>Other stages</span><span><i style="background:#c99a06"></i>Alert ${f0(S.set.alert)} mm</span><span><i style="background:var(--red)"></i>Action ${f0(S.set.action)} mm</span><span><i style="background:var(--ink);border-radius:50%;width:10px"></i>Measured</span>`];
+}
+function vSett(s,W,H){
+ const rs=RES[ui.s],r=rs[ui.k],P=S.project,Hf=Math.max(...rs.map(q=>q.H)),xr=Math.max(4*Hf,(P.bon?+P.x2||0:0)+5),R=+S.set.R||.75,sm=top_(Math.max(...rs.map(q=>q.p95*R))*1.08);
+ const a=axes(W,H,{l:46,r:16,t:26,b:30},[0,xr],[0,sm],{xt:'distance behind wall (m)',yt:'settlement (mm)'});let o=a.s;const{X,Y}=a;
+ if(P.bon){const x1=+P.x1||0,x2=Math.max(x1+.5,+P.x2||0);o+=`<rect x="${X(x1)}" y="${Y(0)}" width="${X(x2)-X(x1)}" height="${Y(sm)-Y(0)}" fill="${LC[r.bd?r.bd.cat:0]}" opacity=".28"/><text x="${(X(x1)+X(x2))/2}" y="${Y(sm)-8}" text-anchor="middle" class="halo">Building · ${BC[r.bd?r.bd.cat:0]}</text>`}
+ const cur=(q,v)=>{const p=[];for(let i=0;i<=100;i++){const x=xr*i/100;p.push([x,v*prof(x/q.H)])}return p};
+ o+=`<polygon points="${pts(cur(r,r.p95*R),X,Y)} ${pts(cur(r,r.p5*R).reverse(),X,Y)}" fill="var(--acc)" opacity=".18"/>`;
+ rs.forEach((q,k)=>{if(k!==ui.k)o+=`<polyline points="${pts(cur(q,q.dv),X,Y)}" fill="none" stroke="var(--mute)" stroke-width="1.3" ${k>ui.k?'stroke-dasharray="5 4"':''}/>`});
+ o+=`<polyline points="${pts(cur(r,r.dv),X,Y)}" fill="none" stroke="var(--acc)" stroke-width="3"/>`;
+ o+=`<text x="${X(r.H*.5)+8}" y="${Y(r.dv)+18}" class="halo" font-weight="600">${f0(r.dv)} mm at ${f1(r.H*.5)} m</text>`;
+ o+=`<line x1="${X(2*r.H)}" x2="${X(2*r.H)}" y1="${Y(0)}" y2="${Y(sm)}" stroke="var(--mute)" stroke-dasharray="2 4"/><text x="${X(2*r.H)+4}" y="${Y(0)+16}" class="m halo">2H primary zone</text>`;
+ s.innerHTML=o;
+ return['Ground settlement trough',`δv,max = ${f2(R)} × δh,max, Hsieh & Ou concave profile.`,`<span><i style="background:var(--acc)"></i>${esc(S.stages[ui.k].n)} with 90% band</span><span><i style="background:var(--mute)"></i>Other stages</span>${r.bd?`<span>Building: ${f0(r.bd.smax)} mm, slope ${r.bd.beta<1e-5?'flat':'1/'+f0(1/r.bd.beta)}</span>`:''}`];
+}
+function vPres(s,W,H){
+ const r=RES[ui.s][ui.k],pr=r.pr,sl=r.sl,amax=Math.max(...pr.pa,...(sl?pr.z.filter(z=>z<=r.H).map(z=>sl.p(z)):[0]),10),pmax=Math.max(...pr.pp,1),pl=Math.min(pmax,amax*2.5),clip=pmax>pl;
+ const a=axes(W,H,{l:46,r:16,t:26,b:30},[-nice(pl),nice(amax*1.05)],[0,pr.toe],{yf:v=>v?'−'+v:'0',xf:v=>Math.abs(v),xt:'pressure (kPa): passive left, active right',yt:'depth (m)'});let o=a.s;const{X,Y}=a;
+ const P=(arr)=>pr.z.map((z,i)=>[arr[i],z]);
+ o+=`<polygon points="${X(0)},${Y(0)} ${pts(P(pr.pa),X,Y)} ${X(0)},${Y(pr.toe)}" fill="#c0392b" opacity=".22"/><polyline points="${pts(P(pr.pa),X,Y)}" fill="none" stroke="#c0392b" stroke-width="2"/>`;
+ const pp=pr.z.map((z,i)=>[-Math.min(pr.pp[i],pl),z]).filter(p=>p[1]>=r.H);
+ if(pp.length)o+=`<polygon points="${X(0)},${Y(r.H)} ${pts(pp,X,Y)} ${X(0)},${Y(pr.toe)}" fill="var(--acc)" opacity=".22"/><polyline points="${pts(pp,X,Y)}" fill="none" stroke="var(--acc)" stroke-width="2"/>`;
+ if(pr.sur.some(v=>v>.5))o+=`<polyline points="${pts(P(pr.sur),X,Y)}" fill="none" stroke="#7a4fa0" stroke-width="2" stroke-dasharray="2 3"/>`;
+ if(S.project.wt)o+=`<polyline points="${pts(P(pr.du),X,Y)}" fill="none" stroke="var(--wat)" stroke-width="2" stroke-dasharray="6 4"/>`;
+ if(sl){const e=[];for(let i=0;i<=60;i++){const z=r.H*i/60;e.push([sl.p(z),z])}o+=`<polyline points="${pts(e,X,Y)}" fill="none" stroke="var(--ink)" stroke-width="2.5"/>`}
+ o+=`<line x1="${X(0)}" x2="${X(0)}" y1="${Y(0)}" y2="${Y(pr.toe)}" stroke="var(--ink)" stroke-width="4"/>`;
+ o+=`<line x1="${a.X(-nice(pl))}" x2="${X(0)}" y1="${Y(r.H)}" y2="${Y(r.H)}" stroke="var(--ink)" stroke-dasharray="6 4"/><text x="${X(-nice(pl))+6}" y="${Y(r.H)-6}" class="halo">Formation −${f1(r.H)} m</text>`;
+ r.lv.forEach(z=>{o+=`<rect x="${X(0)-16}" y="${Y(z)-4}" width="14" height="8" fill="#4d5a66"/>`});
+ o+=`<text x="${X(0)-10}" y="${Y(pr.toe)-10}" text-anchor="end" class="halo" font-weight="600">Embedment FS ${fs(r.FSe)}</text>`;
+ if(clip)o+=`<text x="${X(-nice(pl))+6}" y="${Y(pr.toe)-10}" class="m halo">passive clipped, max ${f0(pmax)} kPa</text>`;
+ s.innerHTML=o;
+ return['Lateral earth pressure',`${S.stages[ui.k].n}: ${r.lv.length?'moments about the lowest strut':'cantilever, moments about the toe'}. Toe at −${f1(pr.toe)} m.`,`<span><i style="background:#c0392b"></i>Active + net water + surcharge</span>${pr.sur.some(v=>v>.5)?'<span><i style="background:#7a4fa0"></i>Surcharge share</span>':''}<span><i style="background:var(--acc)"></i>Passive</span>${S.project.wt?'<span><i style="background:var(--wat)"></i>Net water pressure</span>':''}${sl?'<span><i style="background:var(--ink)"></i>Peck apparent envelope (strut design)</span>':''}`];
+}
+function vStr(s,W,H){
+ const rs=RES[ui.s],K=rs.length,lf=+S.strut.lf||1.5,lvAll=strutLv(K-1);
+ const series=lvAll.map(z=>rs.map(q=>{const i=q.lv.indexOf(z);return i<0||!q.sl?null:q.sl.loads[i]*lf}));
+ const ym=top_(Math.max(CAP.phiPn,...series.flat().filter(v=>v!=null))*1.1);
+ const mr=W<520?16:96,a=axes(W,H,{l:56,r:mr,t:26,b:30},[0,K-1||1],[ym,0],{xf:v=>Number.isInteger(v)&&S.stages[v]?esc(S.stages[v].n):'',yt:'factored strut force (kN)'});let o=a.s;const{X,Y}=a;
+ o+=`<rect x="${X(ui.k)-12}" y="${Y(ym)}" width="24" height="${Y(0)-Y(ym)}" fill="var(--steel)" opacity=".7"/>`;
+ o+=`<line x1="${X(0)}" x2="${X(K-1||1)}" y1="${Y(CAP.phiPn)}" y2="${Y(CAP.phiPn)}" stroke="var(--red)" stroke-width="2"/><text x="${W<520?X(0)+4:X(K-1||1)+6}" y="${Y(CAP.phiPn)+(W<520?-6:4)}" class="halo" style="fill:var(--red)" font-weight="600">φPn ${f0(CAP.phiPn)}</text>`;
+ const cols=['var(--acc)','#8a6849','#2f7d5b','#7a4fa0','#c0392b','#4d5a66'];
+ series.forEach((ser,j)=>{const p=ser.map((v,k)=>v==null?null:[k,v]).filter(Boolean);if(!p.length)return;o+=`<polyline points="${pts(p,X,Y)}" fill="none" stroke="${cols[j%6]}" stroke-width="2.5"/>`+p.map(q=>`<circle cx="${X(q[0])}" cy="${Y(q[1])}" r="4" fill="${cols[j%6]}"/>`).join('');const e=p[p.length-1];if(W>=520)o+=`<text x="${X(e[0])+8}" y="${Y(e[1])+4}" style="fill:${cols[j%6]}" class="halo">−${f1(lvAll[j])} m</text>`});
+ s.innerHTML=o;
+ return['Strut force development',`${esc(CAP.name)}, unbraced ${f1(CAP.KL)} m, KL/r ${f0(CAP.sl)}, load factor ${f2(lf)}.`,lvAll.map((z,j)=>`<span><i style="background:${cols[j%6]}"></i>Strut at −${f1(z)} m</span>`).join('')+'<span><i style="background:var(--red)"></i>Design capacity</span>'];
+}
+function vHist(s,W,H){
+ const rs=RES[ui.s],K=rs.length,gap=40,hh=(H-gap*3-32)/3,ml=50,mr=W<520?14:88;let o='';
+ const row=(i,yd,yt,yf)=>{const top=gap+i*(hh+gap);const X=k=>ml+(K===1?.5:k/(K-1))*(W-ml-mr),Y=v=>top+(1-(v-yd[0])/(yd[1]-yd[0]))*hh;let s=`<text x="${ml}" y="${top-14}" font-weight="600">${yt}</text>`;ticks(yd[0],yd[1],3).forEach(v=>{s+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${ml-6}" y="${Y(v)+4}" text-anchor="end" class="m">${yf?yf(v):v}</text>`});s+=`<rect x="${X(ui.k)-10}" y="${top}" width="20" height="${hh}" fill="var(--steel)" opacity=".6"/>`;return{X,Y,s:s,top}};
+ const dm=top_(Math.max(+S.set.action*1.15,...rs.map(q=>Math.max(q.p95,q.obs||0))));
+ let r1=row(0,[0,dm],'Max wall deflection (mm)');o+=r1.s;
+ o+=`<polygon points="${rs.map((q,k)=>r1.X(k)+','+r1.Y(q.p95)).join(' ')} ${rs.map((q,k)=>r1.X(k)+','+r1.Y(q.p5)).reverse().join(' ')}" fill="var(--acc)" opacity=".18"/><polyline points="${rs.map((q,k)=>r1.X(k)+','+r1.Y(q.p50)).join(' ')}" fill="none" stroke="var(--acc)" stroke-width="2.5"/>`;
+ [[+S.set.alert,'#c99a06','Alert'],[+S.set.action,'var(--red)','Action']].forEach(([v,c,n])=>{if(v<dm){o+=`<line x1="${ml}" x2="${W-mr}" y1="${r1.Y(v)}" y2="${r1.Y(v)}" stroke="${c}" stroke-width="1.5" ${n==='Alert'?'stroke-dasharray="7 4"':''}/>`;if(W>=520)o+=`<text x="${W-mr+6}" y="${r1.Y(v)+4}" style="fill:${c}" font-weight="600">${n} ${f0(v)}</text>`}});
+ rs.forEach((q,k)=>{if(q.obs!=null)o+=`<circle cx="${r1.X(k)}" cy="${r1.Y(Math.min(q.obs,dm))}" r="5" fill="var(--ink)" stroke="var(--void)" stroke-width="2"/>`});
+ const r2=row(1,[0,4],'Factors of safety (capped at 4)');o+=r2.s;
+ o+=`<line x1="${ml}" x2="${W-mr}" y1="${r2.Y(1)}" y2="${r2.Y(1)}" stroke="var(--red)" stroke-width="1.5"/><line x1="${ml}" x2="${W-mr}" y1="${r2.Y(1.5)}" y2="${r2.Y(1.5)}" stroke="#c99a06" stroke-dasharray="7 4"/>`;
+ const lab=[];const fsl=[['FS','Basal heave','#8a6849'],['FSp','Piping','var(--wat)'],['FSe','Embedment','#2f7d5b']];
+ fsl.forEach(([key,n,c])=>{const p=rs.map((q,k)=>q[key]==null?null:[k,Math.min(4,q[key])]);let seg=[];const flush=()=>{if(seg.length>1)o+=`<polyline points="${seg.map(x=>r2.X(x[0])+','+r2.Y(x[1])).join(' ')}" fill="none" stroke="${c}" stroke-width="2.5"/>`;seg=[]};p.forEach(v=>{if(v)seg.push(v);else flush()});flush();p.forEach(v=>{if(v)o+=`<circle cx="${r2.X(v[0])}" cy="${r2.Y(v[1])}" r="4" fill="${c}"/>`});const last=p.filter(Boolean).pop();if(last)lab.push([r2.Y(last[1])+4,n,c])});
+ if(W>=520){lab.sort((a,b)=>a[0]-b[0]);for(let j=1;j<lab.length;j++)if(lab[j][0]-lab[j-1][0]<15)lab[j][0]=lab[j-1][0]+15;lab.forEach(([y,n,c])=>{o+=`<text x="${W-mr+6}" y="${y}" style="fill:${c}">${n}</text>`})}
+ const um=Math.max(1.2,...rs.map(q=>q.util||0))*1.05,r3=row(2,[0,um],'Strut utilisation',v=>Math.round(v*100)+'%');o+=r3.s;
+ o+=`<line x1="${ml}" x2="${W-mr}" y1="${r3.Y(1)}" y2="${r3.Y(1)}" stroke="var(--red)" stroke-width="1.5"/>`;
+ const up=rs.map((q,k)=>q.util==null?null:[k,q.util]).filter(Boolean);if(up.length)o+=`<polyline points="${up.map(x=>r3.X(x[0])+','+r3.Y(x[1])).join(' ')}" fill="none" stroke="#4d5a66" stroke-width="2.5"/>`+up.map(x=>`<circle cx="${r3.X(x[0])}" cy="${r3.Y(x[1])}" r="4" fill="#4d5a66"/>`).join('');
+ rs.forEach((q,k)=>{o+=`<text x="${r3.X(k)}" y="${H-8}" text-anchor="middle" class="m" font-weight="${k===ui.k?700:400}">${esc(S.stages[k].n)}</text>`});
+ s.innerHTML=o;
+ return[`Stage history at ${S.stations[ui.s].id}`,'Every check across the whole excavation sequence.','<span><i style="background:var(--acc)"></i>δh median and 90% band</span><span><i style="background:#8a6849"></i>Basal heave</span><span><i style="background:var(--wat)"></i>Piping</span><span><i style="background:#2f7d5b"></i>Embedment</span><span><i style="background:#4d5a66"></i>Strut utilisation</span>'];
+}
+function vCorr(s,W,H){
+ const st=S.stations,xs=st.map(a=>+a.ch||0),narrow=W<520;let x0=Math.min(...xs),x1=Math.max(...xs);if(x1-x0<1){x0-=50;x1+=50}const pd=(x1-x0)*.05;x0-=pd;x1+=pd;
+ const pp=[];for(let i=0;i<=120;i++){const x=x0+(x1-x0)*i/120,g=GP.pred(x),sd=Math.sqrt(g.v);pp.push([x,Math.exp(g.m),Math.exp(g.m-1.645*sd),Math.exp(g.m+1.645*sd)])}
+ const ob=GP.O.map(i=>[+st[i].ch,Math.exp(GP.grp[i].reduce((a,b)=>a+b,0)/GP.grp[i].length),GP.grp[i].length]);
+ const lo=Math.min(.5,...pp.map(p=>p[2]),...ob.map(p=>p[1]))*.95,hi=Math.max(2,...pp.map(p=>p[3]),...ob.map(p=>p[1]))*1.05;
+ const ml=46,mr=14,mt=26,mb=30,X=x=>ml+(x-x0)/(x1-x0)*(W-ml-mr),Y=v=>mt+(1-(Math.log(v)-Math.log(lo))/(Math.log(hi)-Math.log(lo)))*(H-mt-mb);
+ let o=`<text x="${ml}" y="${mt-8}" class="m">multiplier m (log scale)</text>`;
+ [.25,.5,.75,1,1.5,2,3,4,6].filter(v=>v>=lo&&v<=hi).forEach(v=>{o+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-width="${v===1?1.5:.8}"/><text x="${ml-6}" y="${Y(v)+4}" text-anchor="end" class="m">${v}</text>`});
+ o+=`<rect x="${X(+st[ui.s].ch)-10}" y="${mt}" width="20" height="${H-mt-mb}" fill="var(--steel)" opacity=".6"/>`;
+ o+=`<polygon points="${pp.map(p=>X(p[0]).toFixed(1)+','+Y(p[3]).toFixed(1)).join(' ')} ${pp.map(p=>X(p[0]).toFixed(1)+','+Y(p[2]).toFixed(1)).reverse().join(' ')}" fill="var(--acc)" opacity=".2"/><polyline points="${pp.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ')}" fill="none" stroke="var(--acc)" stroke-width="2.5"/>`;
+ ob.forEach(p=>{o+=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="${3+p[2]*1.5}" fill="var(--ink)" stroke="var(--void)" stroke-width="2"/>`});
+ let last=-1e9;st.map((a,i)=>[+a.ch,a.id,i]).sort((a,b)=>a[0]-b[0]).forEach(([c,id,i])=>{const x=X(c);o+=`<line x1="${x}" x2="${x}" y1="${H-mb}" y2="${H-mb+5}" stroke="var(--mute)"/>`;if(x-last>=(narrow?50:60)||i===ui.s){o+=`<text x="${x}" y="${H-10}" text-anchor="middle" class="m" font-weight="${i===ui.s?700:400}">${esc(narrow?String(id).replace(/^STA-?/,''):id)}</text>`;last=x}});
+ if(!GP.O.length)o+=`<text x="${(ml+W-mr)/2}" y="${mt+18}" text-anchor="middle" class="m halo">No readings yet: prior only</text>`;
+ s.innerHTML=o;
+ return['Corridor learning','m = measured ÷ chart prediction. Readings move m at their station and, fading with distance, at neighbours.','<span><i style="background:var(--acc)"></i>Posterior median and 90% band</span><span><i style="background:var(--ink);border-radius:50%;width:10px"></i>Readings (size = count)</span>'];
+}
+const VIEWS={sec:vSec,defl:vDefl,sett:vSett,pres:vPres,str:vStr,hist:vHist,corr:vCorr};
+function drawView(){
+ const s=$('#ch'),W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
+ document.querySelectorAll('#vt button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===ui.v));
+ const [t,n,l]=(VIEWS[ui.v]||vSec)(s,W,H);$('#vtitle').textContent=t;$('#vnote').textContent=n;$('#vleg').innerHTML=l;
+}
+
+/* ================= results panels ================= */
+function renderTop(){
+ const sel=$('#st');sel.innerHTML=S.stations.map((s,i)=>`<option value="${i}">${esc(s.id)} · ch ${f0(s.ch)} m</option>`).join('');sel.value=ui.s;
+ const g=$('#sg');g.max=S.stages.length-1;g.value=ui.k;const sg=S.stages[ui.k];$('#sgl').textContent=`${sg.n} · −${f1(+sg.d)} m`;
+ const r=RES[ui.s][ui.k],p=$('#srisk');p.textContent=`${LV[r.lvl]} risk`;p.style.background=LC[r.lvl];p.style.color=TC[r.lvl];
+ let n=0,w=null,tot=0;RES.forEach((row,i)=>row.forEach((q,k)=>{tot++;if(q.lvl>=2)n++;if(!w||q.lvl>w.q.lvl||(q.lvl===w.q.lvl&&q.Pac>w.q.Pac))w={q,i,k}}));
+ $('#sum').textContent=`${n} of ${tot} station-stages are High or Very high. Worst: ${S.stations[w.i].id} at ${S.stages[w.k].n}${w.q.lvl?', from '+w.q.drv:''}.`;
+}
+function renderKpi(){
+ const r=RES[ui.s][ui.k],T=S.set,c=r.chk;
+ const tile=(lv,lab,val,sub)=>`<div class="k"><span><i style="background:${LC[lv]}"></i>${lab}</span><b>${val}</b><small>${sub}</small></div>`;
+ $('#kpi').innerHTML=`<div class="k risk" style="background:${LC[r.lvl]};color:${TC[r.lvl]}"><span>Stage risk</span><b>${LV[r.lvl]}</b><small>${r.lvl?'from '+r.drv:'all checks pass'}</small></div>`
+ +tile(c[0][0],'Max δh',`${f0(r.p50)} mm`,`90% ${f0(r.p5)}–${f0(r.p95)}${r.obs!=null?' · read '+f1(r.obs):''}`)
+ +tile(c[0][0],'P(δh > action)',pct(r.Pac),`alert ${pct(r.Pal)} · ${f0(T.action)} mm`)
+ +tile(c[5][0],'Settlement δv',`${f0(r.dv)} mm`,r.bd?`building ${BC[r.bd.cat].toLowerCase()}`:'no building')
+ +tile(c[1][0],'Basal heave FS',fs(r.FS),r.FS==null?'no clay at formation':'Terzaghi')
+ +tile(c[2][0],'Piping FS',fs(r.FSp),r.FSp==null?(S.project.wt?'clay at formation':'wall drained'):`toe −${f1(r.pr.toe)} m`)
+ +tile(c[3][0],'Embedment FS',fs(r.FSe),r.lv.length?'about lowest strut':'cantilever')
+ +tile(c[4][0],'Strut utilisation',r.util==null?'–':Math.round(r.util*100)+'%',r.sl?`${f0(r.sl.max)} kN service`:'no strut yet');
+}
+function renderMx(){
+ const K=S.stages.length,el=$('#mx');el.style.setProperty('--k',K);
+ let h='<div class="mh"></div>'+S.stages.map(g=>`<div class="mh">${esc(g.n)}<small>−${f1(+g.d)} m</small></div>`).join('');
+ S.stations.forEach((s,i)=>{h+=`<button type="button" class="mr${i===ui.s?' on':''}" data-row="${i}">${esc(s.id)}<small>ch ${f0(s.ch)}</small></button>`+RES[i].map((r,k)=>`<button type="button" class="mc${i===ui.s&&k===ui.k?' sel':''}${r.obs!=null?' ob':''}" data-st="${i}" data-k="${k}" style="background:${LC[r.lvl]};color:${TC[r.lvl]}" aria-label="${esc(s.id)} ${esc(S.stages[k].n)}: ${LV[r.lvl]}">${r.obs!=null?`<b>${f0(r.obs)}</b><small>measured</small>`:`<b>${f0(r.p50)}</b><small>${pct(r.Pac)}</small>`}</button>`).join('')});
+ el.innerHTML=h;
+}
+function renderTbl(){
+ $('#tbh').textContent=`Stage checks at ${S.stations[ui.s].id}`;
+ $('#tb').innerHTML=`<thead><tr><th>Stage</th><th>Dig to (m)</th><th>h (m)</th><th>δh P50 (mm)</th><th>90% (mm)</th><th>Read</th><th>P &gt; action</th><th>δv (mm)</th><th>FS heave</th><th>FS piping</th><th>FS embed.</th><th>Strut (kN)</th><th>Util.</th><th>Building</th><th>Risk</th></tr></thead><tbody>`+RES[ui.s].map((r,k)=>`<tr class="${k===ui.k?'on':''}" data-trk="${k}"><td>${esc(S.stages[k].n)}</td><td>${f1(r.H)}</td><td>${f1(r.h)}</td><td>${f0(r.p50)}</td><td>${f0(r.p5)}–${f0(r.p95)}</td><td>${r.obs!=null?f1(r.obs):''}</td><td>${pct(r.Pac)}</td><td>${f0(r.dv)}</td><td>${fs(r.FS)}</td><td>${fs(r.FSp)}</td><td>${fs(r.FSe)}</td><td>${r.sl?f0(r.sl.max):'–'}</td><td>${r.util==null?'–':Math.round(r.util*100)+'%'}</td><td>${r.bd?BC[r.bd.cat]:'–'}</td><td><span class="pill" style="background:${LC[r.lvl]};color:${TC[r.lvl]}">${LV[r.lvl]}</span></td></tr>`).join('')+'</tbody>';
+}
+function renderOut(){renderTop();renderKpi();drawView();renderMx();renderTbl()}
+
+/* ================= input dock ================= */
+const OPEN={sur:true,exc:true,stg:true,str:false,soil:true,bld:false,rd:true,lim:false,sta:false,dat:false};
+const id=p=>'in-'+p.replace(/\./g,'-');
+const num=(lab,path,val,unit,step='any',extra='')=>`<label class="r"><span>${lab}</span><span class="u"><input type="number" step="${step}" id="${id(path)}" data-b="${path}" value="${esc(val??'')}" inputmode="decimal" ${extra}><i>${unit}</i></span></label>`;
+const chk=(lab,path,val)=>`<label class="chk"><input type="checkbox" id="${id(path)}" data-b="${path}"${val?' checked':''}>${lab}</label>`;
+const sec=(key,title,sub,body)=>`<details class="sec" data-sec="${key}"${OPEN[key]?' open':''}><summary>${title}${sub?`<small>${sub}</small>`:''}</summary><div class="sb">${body}</div></details>`;
+function renderSide(){
+ const P=S.project,T=S.strut,M=S.set,i=ui.s,st=S.stations[i];
+ let h='';
+ h+=sec('exc','Excavation &amp; wall','',`${num('Excavation width B','project.B',P.B,'m','0.5')}${num('Wall toe depth','project.toe',P.toe,'m','0.5')}
+ <label class="r"><span>Wall type</span><select id="wallt" data-rr>${Object.entries(WALLS).map(([k,v])=>`<option value="${k}"${k===P.wall?' selected':''}>${esc(v[0])}</option>`).join('')}</select></label>
+ ${num('Wall stiffness EI','project.EI',P.EI,'kN·m²','1000')}${num('Dewater inside, below formation','project.drw',P.drw,'m','0.5')}${chk('Watertight wall (water acts on wall)','project.wt',P.wt)}
+ <p class="hint">EI presets are typical per-metre values. Enter your section's EI for real work.</p>`);
+ h+=sec('sur','Surcharge loads',`${(P.qon?1:0)+(S.loads||[]).length+(P.bon&&P.bload?1:0)} active`,`${chk('Uniform surcharge on ground surface','project.qon',P.qon)}${num('Uniform surcharge q','project.q',P.q,'kPa','1',P.qon?'':'disabled')}
+ <p class="hint">Strip loads behind the wall: pressure, distance from wall to near edge, and width.</p>
+ ${(S.loads||[]).map((l,j)=>`<div class="ly"><div class="h" style="grid-template-columns:14px minmax(0,1fr) 40px"><span class="sw" style="background:#7a4fa0"></span><input type="text" id="in-qn${j}" aria-label="Load name" data-b="loads.${j}.n" value="${esc(l.n)}"><button type="button" class="x" data-act="delLoad" data-i="${j}" aria-label="Remove load">×</button></div><div class="g3"><label>q (kPa)<input type="number" step="1" id="in-qq${j}" data-b="loads.${j}.q" value="${esc(l.q)}"></label><label>From wall (m)<input type="number" step="0.5" id="in-qa${j}" data-b="loads.${j}.a" value="${esc(l.a)}"></label><label>Width (m)<input type="number" step="0.5" id="in-qb${j}" data-b="loads.${j}.b" value="${esc(l.b)}"></label></div></div>`).join('')}
+ <div class="btns"><button type="button" class="gh" data-act="addLoad" data-p="strip">Add strip load</button><button type="button" class="gh" data-act="addLoad" data-p="traffic">Traffic lane</button><button type="button" class="gh" data-act="addLoad" data-p="crane">Crane pad</button></div>
+ <p class="hint">Uniform q adds K·q to lateral pressure. Strip loads use the Boussinesq solution doubled for a stiff wall. The building load is set under Adjacent building.</p>`);
+ h+=sec('stg','Excavation stages',`${S.stages.length} stages`,`<div class="st"><span>Stage</span><span>Dig to (m)</span><span>Strut at (m)</span><span></span></div>${S.stages.map((g,k)=>`<div class="st"><input type="text" id="in-sn${k}" aria-label="Stage name" data-b="stages.${k}.n" value="${esc(g.n)}"><input type="number" step="0.1" id="in-sd${k}" aria-label="Dig to" data-b="stages.${k}.d" value="${esc(g.d)}"><input type="number" step="0.1" id="in-ss${k}" aria-label="Strut level" data-b="stages.${k}.s" data-null value="${esc(g.s??'')}" placeholder="none"><button type="button" class="x" data-act="delStage" data-i="${k}" aria-label="Remove stage"${S.stages.length<2?' disabled':''}>×</button></div>`).join('')}
+ <div class="btns"><button type="button" class="gh" data-act="addStage">Add stage</button></div><p class="hint">A strut on a stage is installed before that stage is dug.</p>`);
+ h+=sec('str','Strut design',esc((SECS[T.sec]||SECS.H350)[0]),`<label class="r"><span>Section</span><select id="${id('strut.sec')}" data-b="strut.sec">${Object.entries(SECS).map(([k,v])=>`<option value="${k}"${k===T.sec?' selected':''}>${esc(v[0])}</option>`).join('')}</select></label>
+ ${num('Steel yield fy','strut.fy',T.fy,'MPa','5')}${num('Horizontal spacing','strut.sh',T.sh,'m','0.1')}${num('Intermediate supports','strut.nsup',T.nsup,'no.','1')}${num('Load factor','strut.lf',T.lf,'×','0.05')}
+ <div class="ro"><span>Design capacity φPn</span><b id="capro">${f0(CAP.phiPn)} kN</b></div><p class="hint">Unbraced length B ÷ (supports + 1). Section properties are typical KS values.</p>`);
+ h+=sec('soil','Soil &amp; groundwater',esc(st.id),`<label class="r"><span>Station name</span><input type="text" id="in-sid" data-b="stations.${i}.id" value="${esc(st.id)}"></label>${num('Chainage',`stations.${i}.ch`,st.ch,'m','1')}${num('Groundwater depth',`stations.${i}.gwt`,st.gwt,'m','0.1')}
+ ${st.layers.map((l,j)=>{const p=`stations.${i}.layers.${j}`,cl=l.t==='clay';return`<div class="ly"><div class="h"><span class="sw" style="background:${lcol(l,j)}"></span><input type="text" id="in-ln${j}" aria-label="Layer name" data-b="${p}.n" value="${esc(l.n)}"><select id="in-lt${j}" aria-label="Layer type" data-b="${p}.t" data-rr><option value="clay"${cl?' selected':''}>Clay</option><option value="sand"${l.t==='sand'?' selected':''}>Sand / soil</option><option value="rock"${l.t==='rock'?' selected':''}>Rock</option></select><button type="button" class="x" data-act="delLayer" data-i="${j}" aria-label="Remove layer"${st.layers.length<2?' disabled':''}>×</button></div><div class="g3"><label>Thickness (m)<input type="number" step="0.1" id="in-lth${j}" data-b="${p}.th" value="${esc(l.th)}"></label><label>γ (kN/m³)<input type="number" step="0.1" id="in-lg${j}" data-b="${p}.g" value="${esc(l.g)}"></label><label>${cl?'su (kPa)':'φ (°)'}<input type="number" step="1" id="in-ls${j}" data-b="${p}.${cl?'su':'phi'}" value="${esc(cl?l.su:l.phi)}"></label></div></div>`}).join('')}
+ <div class="btns"><button type="button" class="gh" data-act="addLayer" data-t="clay">Add clay</button><button type="button" class="gh" data-act="addLayer" data-t="sand">Add sand</button><button type="button" class="gh" data-act="addLayer" data-t="rock">Add rock</button></div><p class="hint">Layers run top to bottom; the last one extends to depth.</p>`);
+ h+=sec('rd','Monitoring readings',esc(st.id),`${S.stages.map((g,k)=>{const o=S.obs.find(o=>o.u===st.u&&o.k===k),r=RES[i][k];return`<label class="rd${k===ui.k?' on':''}"><span>${esc(g.n)} <small>forecast ${f0(r.p50)} mm</small></span><span class="u"><input type="number" step="0.1" min="0" id="in-rd${k}" data-rd="${k}" value="${o?esc(o.v):''}" placeholder="–"><i>mm</i></span></label>`}).join('')}<p class="hint">Max inclinometer deflection per stage. Every entry updates this station and its neighbours.</p>`);
+ h+=sec('bld','Adjacent building',P.bon?'on':'off',`${chk('Check an adjacent building','project.bon',P.bon)}${num('Near edge from wall','project.x1',P.x1,'m','0.5')}${num('Far edge from wall','project.x2',P.x2,'m','0.5')}${chk('Apply building load as surcharge','project.bload',P.bload)}${num('Foundation pressure','project.bq',P.bq,'kPa','5')}`);
+ h+=sec('lim','Limits &amp; model','',`${num('Alert level δh','set.alert',M.alert,'mm','1')}${num('Action level δh','set.action',M.action,'mm','1')}${num('Settlement ratio δv/δh','set.R',M.R,'','0.05')}${num('Prior median m','set.m0',M.m0,'','0.05')}${num('Prior spread σ ln m','set.sp',M.sp,'','0.05')}${num('Correlation length λ','set.lam',M.lam,'m','10')}${num('Reading error σ','set.se',M.se,'','0.01')}<p class="hint">Short λ keeps learning local; long λ spreads it along the line.</p>`);
+ h+=sec('sta','Stations',`${S.stations.length}`,`${S.stations.map((s,j)=>`<div class="ro"><span>${esc(s.id)}</span><b>ch ${f0(s.ch)} m</b></div>`).join('')}<div class="btns"><button type="button" class="gh" data-act="dupSt">Duplicate ${esc(st.id)}</button><button type="button" class="gh" data-act="delSt"${S.stations.length<2?' disabled':''}>Remove ${esc(st.id)}</button></div>`);
+ h+=sec('dat','Save, load &amp; import','',`<label class="hint">Readings as CSV lines: station, stage, mm<textarea id="csv" placeholder="STA-4,S2,21.5"></textarea></label><div class="btns"><button type="button" class="gh" data-act="csv">Import readings</button></div>
+ <label class="hint">Project JSON<textarea id="json"></textarea></label><div class="btns"><button type="button" class="gh" data-act="exp">Show current</button><button type="button" class="gh" data-act="copy">Copy</button><button type="button" class="gh" data-act="load">Load pasted</button><button type="button" class="gh" data-act="reset">Reset to sample</button></div><p class="hint" id="dm">Sample corridor: 7 invented stations at 95 m spacing. Data stays in this browser.</p>`);
+ $('#side').innerHTML=h;
+}
+function changed(struct){
+ ui.s=clamp(ui.s,0,S.stations.length-1);ui.k=clamp(ui.k,0,S.stages.length-1);
+ compute();renderOut();save();
+ if(struct)renderSide();else{const c=$('#capro');if(c)c.textContent=f0(CAP.phiPn)+' kN';document.querySelectorAll('.rd').forEach((el,k)=>{const sm=el.querySelector('small');if(sm&&RES[ui.s][k])sm.textContent='forecast '+f0(RES[ui.s][k].p50)+' mm'})}
+}
+const setPath=(path,v)=>{const ks=path.split('.');let o=S;for(let i=0;i<ks.length-1;i++){o=o[ks[i]];if(o==null)return}o[ks[ks.length-1]]=v};
+document.addEventListener('input',e=>{
+ const t=e.target;
+ if(t.id==='sg'){ui.k=+t.value;renderOut();document.querySelectorAll('.rd').forEach((el,k)=>el.classList.toggle('on',k===ui.k));return}
+ if(t.dataset&&t.dataset.rd!=null){const k=+t.dataset.rd,u=S.stations[ui.s].u,v=parseFloat(t.value);S.obs=S.obs.filter(o=>!(o.u===u&&o.k===k));if(v>0)S.obs.push({u,k,v});changed(false);return}
+ if(t.id==='wallt'){S.project.wall=t.value;const v=WALLS[t.value][1];if(v)S.project.EI=v;changed(true);return}
+ if(!t.dataset||!t.dataset.b)return;
+ let v;
+ if(t.type==='checkbox')v=t.checked;
+ else if(t.type==='number'){if(t.value===''){if(!('null' in t.dataset))return;v=null}else{v=parseFloat(t.value);if(!isFinite(v))return}}
+ else v=t.value;
+ setPath(t.dataset.b,v);
+ if(t.dataset.b==='project.EI'&&S.project.wall!=='custom'){S.project.wall='custom';const w=$('#wallt');if(w)w.value='custom'}
+ changed('rr' in t.dataset||['project.bon','project.qon','project.bload'].includes(t.dataset.b));
+});
+document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.sec)OPEN[d.dataset.sec]=d.open},true);
+document.addEventListener('change',e=>{if(e.target.id==='st'){ui.s=+e.target.value;ui.k=nextK(ui.s);renderOut();renderSide()}});
+const msg=t=>{const m=$('#dm');if(m)m.textContent=t};
+const act={
+ prev:()=>{ui.k=Math.max(0,ui.k-1);renderOut();renderSide()},
+ next:()=>{ui.k=Math.min(S.stages.length-1,ui.k+1);renderOut();renderSide()},
+ toInputs:()=>{OPEN.exc=true;const s=$('#side');s.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});const f=s.querySelector('input');if(f)f.focus({preventScroll:true})},
+ addStage:()=>{const g=S.stages[S.stages.length-1];S.stages.push({n:'S'+(S.stages.length+1),d:+((+g.d||0)+3).toFixed(1),s:+((+g.d||0)-1).toFixed(1)});changed(true)},
+ delStage:d=>{const i=+d.i;S.stages.splice(i,1);S.obs=S.obs.filter(o=>o.k!==i).map(o=>({...o,k:o.k>i?o.k-1:o.k}));changed(true)},
+ addLoad:d=>{const pr={strip:{n:'Strip load',q:20,a:2,b:3},traffic:{n:'Traffic lane',q:10,a:0.5,b:3.5},crane:{n:'Crane pad',q:100,a:3,b:2}}[d.p]||{n:'Strip load',q:20,a:2,b:3};S.loads.push(pr);changed(true)},
+ delLoad:d=>{S.loads.splice(+d.i,1);changed(true)},
+ addLayer:d=>{const t=d.t||'sand';S.stations[ui.s].layers.push(t==='clay'?L('New clay','clay',3,17.5,40,0,4):t==='rock'?L('New rock','rock',5,21,0,38,50):L('New sand','sand',3,19,0,32,20));changed(true)},
+ delLayer:d=>{S.stations[ui.s].layers.splice(+d.i,1);changed(true)},
+ dupSt:()=>{const s=clone(S.stations[ui.s]);s.u='s'+Date.now().toString(36);s.id=s.id+' copy';s.ch=(+s.ch||0)+50;S.stations.splice(ui.s+1,0,s);ui.s++;changed(true)},
+ delSt:()=>{const u=S.stations[ui.s].u;S.stations.splice(ui.s,1);S.obs=S.obs.filter(o=>o.u!==u);ui.s=Math.max(0,ui.s-1);changed(true)},
+ csv:()=>{let n=0,bad=0;$('#csv').value.split(/\r?\n/).forEach(line=>{if(!line.trim())return;const [a,b,c]=line.split(/[,;\t]/).map(x=>(x||'').trim());const s=S.stations.find(x=>x.id===a),k=S.stages.findIndex(g=>g.n===b),v=parseFloat(c);if(!s||k<0||!(v>0)){bad++;return}const o=S.obs.find(o=>o.u===s.u&&o.k===k);if(o)o.v=v;else S.obs.push({u:s.u,k,v});n++});changed(true);msg(`${n} readings imported${bad?', '+bad+' lines skipped (unknown station or stage)':''}.`)},
+ exp:()=>{$('#json').value=JSON.stringify(S,null,1);msg('Current project shown above.')},
+ copy:()=>{const t=$('#json');if(!t.value)t.value=JSON.stringify(S,null,1);navigator.clipboard?.writeText(t.value).then(()=>msg('Copied.'),()=>{t.select();msg('Select all and copy by hand.')})},
+ load:()=>{try{const x=JSON.parse($('#json').value);if(!valid(x))throw 0;S=norm(x);ui.s=0;ui.k=nextK(0);changed(true);msg('Project loaded.')}catch(e){msg('That text is not an ExcaStage project.')}},
+ reset:()=>{S=clone(DEMO);ui.s=2;ui.k=nextK(2);changed(true);msg('Sample restored.')}
+};
+document.addEventListener('click',e=>{
+ const tr=e.target.closest('tr[data-trk]');if(tr){ui.k=+tr.dataset.trk;renderOut();renderSide();return}
+ const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(b.classList.contains('mc')){ui.s=+d.st;ui.k=+d.k;renderOut();renderSide();$('#kpi').scrollIntoView({block:'nearest'})}
+ else if(b.classList.contains('mr')){ui.s=+d.row;ui.k=nextK(ui.s);renderOut();renderSide()}
+ else if(d.v){ui.v=d.v;try{localStorage.setItem(KEY+'-view',ui.v)}catch(e){}drawView()}
+ else if(d.act&&act[d.act])act[d.act](d);
+});
+document.addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea'))return;if(e.key==='ArrowRight')act.next();else if(e.key==='ArrowLeft')act.prev()});
+compute();ui.k=nextK(ui.s);renderOut();renderSide();
+const ro=new ResizeObserver(()=>drawView());ro.observe($('#ch'));
+}
+</script>
+</body>
+</html>
