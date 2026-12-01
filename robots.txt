@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://chiendavith-hue.github.io/ExcaRISK/sitemap.xml
